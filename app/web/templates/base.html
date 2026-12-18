@@ -16,7 +16,7 @@
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">Skip to content</a>
   {% block nav %}{% if user %}{% include "_topbar.html" %}{% else %}{% include "_nav_public.html" %}{% endif %}{% endblock %}
-  <main id="main">{% block content %}{% endblock %}</main>
+  <main id="main">{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}{% block content %}{% endblock %}</main>
   {% include "_footer.html" %}
   <dialog class="keys-dialog" id="keysDialog" aria-labelledby="keysTitle">
     <h2 id="keysTitle">Keys</h2>

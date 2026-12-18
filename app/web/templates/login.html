@@ -14,7 +14,7 @@
     <button type="submit" class="btn-pill btn-accent" data-sign-in>{{ icon("lock") }} Sign in</button>
     <p class="login-or">or</p>
     <a class="btn-pill btn-ghost" href="/auth/oidc/login" aria-disabled="true" title="Entra ID / OIDC arrives in Sprint 2" data-sso>{{ icon("shield") }} Sign in with Entra ID</a>
-    {% if dev_mode %}<p class="login-note" data-dev-users>Development sign-in: users come from SUCI_UI_USERS (default demo / demo).</p>{% endif %}
+    <p class="login-note">Sūci Server checks your name and password; this console never sees them stored.</p>
   </form>
   <p class="login-back"><a href="/">{{ icon("arrow-left") }} Back to the home page</a></p>
 </div>

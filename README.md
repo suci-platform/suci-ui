@@ -25,9 +25,10 @@ The screens (Stacks, Shelves, Reading Room, Dock, Diff, Hold Shelf, Exam Room an
 
 ## The shell
 
-Landing page, sign-in, themes and the signed-in top bar live in `app/shell.py` and `app/web/` (templates, CSS, JS), in Drishti
-Console's design language with Sūci's own palettes. Development users: `SUCI_UI_USERS="name:password:role,..."` (default `demo:demo:Reader`);
-`SUCI_UI_SECRET` signs the session cookie. Entra ID / OIDC arrives in Sprint 2.
+The console is shaped like drishti-console and is as thin: `app/core/` (settings, the Sūci Server client, sign-in, the shell model,
+themes, the cluster-aware client, the app factory) and `app/routes/` (one module per area), with `app/web/` holding the templates, CSS
+and JS in Drishti Console's design language and exactly Drishti's 12 themes. Sūci Server verifies sign-ins, keeps sessions and decides
+every menu and tile (`GET /api/v1/shell`); the console only draws. Single sign-on (Entra ID / OIDC) follows the same path.
 
 ## Run
 
@@ -44,3 +45,10 @@ Sprint 0 is a skeleton. It has one Sutra, sample rows and tests. OIDC and the pr
 ## Licence
 
 Proprietary. All rights reserved. See [LICENSE](LICENSE).
+
+## Run it (development)
+
+1. Start Sūci Server (`suci-server`) with `auth.token-secret: "dev-only-token-secret-0123456789abcdef"` in its `suci.yaml`.
+2. `python run_suci_web.py` (port 17480; `--server URL`, `--port N`). Sign in with a user that exists on the server.
+
+The console is thin, as drishti-console is: Sūci Server verifies sign-ins, keeps sessions and decides every menu; the console draws.

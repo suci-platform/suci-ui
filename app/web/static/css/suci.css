@@ -190,3 +190,6 @@ html.theme-fading body, html.theme-fading body * { transition: background-color 
 .keys-dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; padding: 16px 18px; }
 .keys-dialog dd { margin: 0; color: var(--d-muted); }
 .keys-dialog form { padding: 0 18px 16px; text-align: right; }
+
+/* a notice from the console (e.g. the server did not answer) */
+.notice { margin: 12px auto 0; max-width: 1200px; padding: 10px 14px; border: 1px solid var(--d-border); border-radius: 10px; background: var(--d-surface); color: var(--d-muted); }

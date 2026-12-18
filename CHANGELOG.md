@@ -1,6 +1,20 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Unreleased: a thin console, shaped like drishti-console
+
+- **Sūci Server does the work; the console draws.** Sign-in is verified by the server (`POST /api/v1/auth/login` with the console's
+  service token); the server opens and keeps the session (any console serves any user; sign-out or deactivation ends it everywhere);
+  menus and Home tiles come from `GET /api/v1/shell`, each item already decided by the person's powers. No users, menus or sample
+  data live in the console any more.
+- Drishti-console's layout and names: `app/core/` (`config.py`, `backend.py` `BackendClient`/`BackendError`, `auth.py`
+  `Auth`/`Identity`/`mint_token`, `shell_model.py`, `themes.py`, `cluster.py`, `app.py` `create_app`), `app/routes/`
+  (`auth_routes.py`, `home_routes.py`, `common.py`), `run_suci_web.py` (development run, port 17480).
+- Settings from the environment: `SUCI_UI_SERVERS`, `SUCI_UI_TOKEN_SECRET` (the server's `auth.token-secret`),
+  `SUCI_UI_SESSION_SECRET`, `SUCI_UI_AUTH`, `SUCI_UI_SECURE_COOKIE`, `SUCI_UI_ZONE`.
+- Tests answer for Sūci Server with `tests/fake_server.py` (httpx MockTransport, real token checks); checked end to end against the real
+  Spring Boot server on PostgreSQL.
+
 ## Unreleased
 
 - **The Sūci shell, in Drishti Console's design language:** landing page (badge with a live dot, gradient headline, "Find it. Prove it.",

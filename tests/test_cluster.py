@@ -5,7 +5,7 @@ import random
 import httpx
 import pytest
 
-from app.cluster import ClusterClient, NoServerAvailable, hash64, owner
+from app.core.cluster import ClusterClient, NoServerAvailable, hash64, owner
 
 
 class FakeCluster:
