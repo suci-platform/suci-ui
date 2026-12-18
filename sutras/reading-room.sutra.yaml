@@ -1,0 +1,10 @@
+# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE.
+rachana: 1.2
+sutra: reading-room
+version: 1
+title: { id: "'Sūci · Reading Room'" }
+data:
+  shelves: { table: shelves, key: [shelf] }
+panels:
+  - { id: count, kind: metric, label: Shelves, value: "count($.shelves)", fmt: int, span: 3 }
+  - { id: list, kind: grid, title: Shelves, rows: "$.shelves", span: 9 }
