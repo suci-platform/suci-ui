@@ -6,7 +6,7 @@
 - **The Sūci shell, in Drishti Console's design language:** landing page (badge with a live dot, gradient headline, "Find it. Prove it.",
   an animated stage: documents → Call Number → signed Edition → graph → grounded answer with its receipt, Replay), stats strip, kicker /
   heading / lead sections, lifted cards, the Answer Receipt panel.
-- **Five themes from the logo** (Library, Parchment, Vellum, Oxblood, Evergreen), set before the first paint; switching grows the new
+- **The themes are Drishti's, exactly** (the same 12 ids, names, order, colours and default, Terminal; seeded by tools/seed_themes.py), set before the first paint; switching grows the new
   theme as a circle from the button (View Transitions), cross-fades elsewhere, and is instant when motion is reduced. Key T: next theme.
 - **Sign-in** (development users; Entra ID / OIDC in Sprint 2), HMAC-signed session cookie, safe redirects; sign-out.
 - **Signed-in top bar:** Library, Dock, Graph, Compliance and Admin menus (keyboard: arrows, Escape), the Librarian box (/), the as-of

@@ -1,7 +1,7 @@
 {# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
 {% from "_icons.html" import icon %}
 <!doctype html>
-<html lang="en" data-default-theme="library"{% if user and user.theme %} data-user-theme="{{ user.theme }}"{% endif %}>
+<html lang="en" data-default-theme="{{ default_theme }}"{% if user and user.theme %} data-user-theme="{{ user.theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,6 +10,7 @@
   <title>{% block title %}Sūci — Every answer has a Call Number.{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="/static/img/suci-mark.svg">
   <script src="/static/js/suci_theme-boot.js"></script>{# the theme in force before the first paint #}
+  <link rel="stylesheet" href="/static/themes/suci-themes.css">{# Drishti's themes, exactly #}
   <link rel="stylesheet" href="/static/css/suci.css">
 </head>
 <body class="{% block body_class %}{% endblock %}">

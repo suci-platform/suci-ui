@@ -10,7 +10,8 @@
   var C = {}, W = 0, H = 0, t0 = 0, raf = 0;
   function colours() {
     var s = getComputedStyle(document.documentElement);
-    ['ink', 'muted', 'faint', 'border', 'surface', 'surface-2', 'accent', 'link', 'ok', 'node', 'sink', 'book-1', 'book-2', 'grad-to'].forEach(function (k) { C[k] = s.getPropertyValue('--s-' + k).trim(); });
+    ['ink', 'muted', 'faint', 'border', 'surface', 'surface-2', 'accent', 'link', 'ok', 'grad-to'].forEach(function (k) { C[k] = s.getPropertyValue('--d-' + k).trim(); });
+    ['node', 'sink', 'book-1', 'book-2'].forEach(function (k) { C[k] = s.getPropertyValue('--s-' + k).trim(); });
   }
   function size() {
     var r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);

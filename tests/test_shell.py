@@ -27,8 +27,8 @@ def test_every_theme_is_offered_and_boots_before_paint():
     for t in shell.THEMES:
         assert f'data-theme-choice="{t["id"]}"' in r.text
         assert f'.swatch-{t["id"]}' in c.get("/static/css/suci.css").text
-        assert f':root[data-theme="{t["id"]}"]' in c.get("/static/css/suci.css").text or t["id"] == "library"
-    assert r.text.index("suci_theme-boot.js") < r.text.index("suci.css"), "the theme is set before the styles load"
+        assert f':root[data-theme="{t["id"]}"]' in c.get("/static/themes/suci-themes.css").text
+    assert r.text.index("suci_theme-boot.js") < r.text.index("suci-themes.css"), "the theme is set before the styles load"
     boot = c.get("/static/js/suci_theme-boot.js").text
     assert all(t["id"] in boot for t in shell.THEMES)
     assert "startViewTransition" in c.get("/static/js/suci_shell.js").text
@@ -61,3 +61,19 @@ def test_home_needs_a_session_and_a_forged_cookie_is_ignored():
 def test_next_cannot_send_you_to_another_site():
     r = c.post("/login", data={"user": "demo", "password": "demo", "next": "//evil.example/x"}, follow_redirects=False)
     assert r.headers["location"] == "/home"
+
+
+def test_the_themes_are_exactly_drishtis():
+    """Owner's rule: complete uniformity with Drishti: the same ids, names, order and default."""
+    assert [(t["id"], t["label"]) for t in shell.THEMES] == [
+        ("terminal", "Terminal"), ("light", "Parchment"), ("blue", "Blue"), ("wallstreet", "Wall Street"), ("green", "Green"),
+        ("crimson", "Crimson"), ("crimson-dark", "Crimson dark"), ("terminal-green", "Green Terminal"),
+        ("terminal-crimson", "Crimson Terminal"), ("terminal-blue", "Blue Terminal"), ("simple", "Simple"), ("simple-dark", "Simple dark")]
+    assert shell.DEFAULT_THEME == "terminal"
+    assert 'data-default-theme="terminal"' in c.get("/").text
+
+
+def test_a_signed_in_person_can_still_open_the_landing_page():
+    s = signed_in()
+    r = s.get("/")
+    assert r.status_code == 200 and "Every answer has a" in r.text and "Sign out" in r.text

@@ -1,0 +1,66 @@
+{
+  "source": "Drishti Elements 4.1.0",
+  "default": "terminal",
+  "themes": [
+    {
+      "id": "terminal",
+      "label": "Terminal",
+      "scheme": "dark"
+    },
+    {
+      "id": "light",
+      "label": "Parchment",
+      "scheme": "light"
+    },
+    {
+      "id": "blue",
+      "label": "Blue",
+      "scheme": "light"
+    },
+    {
+      "id": "wallstreet",
+      "label": "Wall Street",
+      "scheme": "dark"
+    },
+    {
+      "id": "green",
+      "label": "Green",
+      "scheme": "light"
+    },
+    {
+      "id": "crimson",
+      "label": "Crimson",
+      "scheme": "light"
+    },
+    {
+      "id": "crimson-dark",
+      "label": "Crimson dark",
+      "scheme": "dark"
+    },
+    {
+      "id": "terminal-green",
+      "label": "Green Terminal",
+      "scheme": "dark"
+    },
+    {
+      "id": "terminal-crimson",
+      "label": "Crimson Terminal",
+      "scheme": "dark"
+    },
+    {
+      "id": "terminal-blue",
+      "label": "Blue Terminal",
+      "scheme": "dark"
+    },
+    {
+      "id": "simple",
+      "label": "Simple",
+      "scheme": "light"
+    },
+    {
+      "id": "simple-dark",
+      "label": "Simple dark",
+      "scheme": "dark"
+    }
+  ]
+}

@@ -3,12 +3,12 @@
    else the default (data-default-theme). Also sets data-scheme (light or dark) for the logo and the browser's controls. */
 (function () {
   'use strict';
-  var S = { library: 'dark', parchment: 'light', vellum: 'light', oxblood: 'dark', evergreen: 'dark' }, de = document.documentElement;
+  var S = {"terminal": "dark", "light": "light", "blue": "light", "wallstreet": "dark", "green": "light", "crimson": "light", "crimson-dark": "dark", "terminal-green": "dark", "terminal-crimson": "dark", "terminal-blue": "dark", "simple": "light", "simple-dark": "dark"}, de = document.documentElement;   // the themes are Drishti's, exactly (themes/themes.json)
   function ok(t) { return !!t && Object.prototype.hasOwnProperty.call(S, t); }
   var t = de.getAttribute('data-user-theme');
   if (!ok(t)) { try { t = localStorage.getItem('suci.theme'); } catch (e) { t = null; } }
   if (!ok(t)) { t = de.getAttribute('data-default-theme'); }
-  if (!ok(t)) { t = 'library'; }
+  if (!ok(t)) { t = 'terminal'; }
   de.setAttribute('data-theme', t);
   de.setAttribute('data-scheme', S[t]);
   window.SuciThemes = S;

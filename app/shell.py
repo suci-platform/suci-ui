@@ -28,13 +28,11 @@ VERSION = "0.1.0.dev0"
 COOKIE = "suci_session"
 SESSION_SECONDS = 8 * 3600
 
-THEMES = [
-    {"id": "library", "label": "Library", "note": "Night, amber and blue: the logo"},
-    {"id": "parchment", "label": "Parchment", "note": "Reading-room paper"},
-    {"id": "vellum", "label": "Vellum", "note": "Cool, quiet light"},
-    {"id": "oxblood", "label": "Oxblood", "note": "Leather bindings"},
-    {"id": "evergreen", "label": "Evergreen", "note": "Green reading lamps"},
-]
+THEMES_FILE = WEB / "static" / "themes" / "themes.json"
+_THEMES_META = json.loads(THEMES_FILE.read_text(encoding="utf-8"))
+#: the themes, exactly Drishti's (ids, names, order, default): seeded by tools/seed_themes.py, never edited here
+THEMES = [{"id": t["id"], "label": t["label"], "scheme": t["scheme"]} for t in _THEMES_META["themes"]]
+DEFAULT_THEME = _THEMES_META["default"]
 
 QUESTIONS = [
     {"q": "Unsecured limit for a non-bank financial group?", "a": "EUR 50,000,000",
@@ -149,7 +147,9 @@ router = APIRouter()
 
 
 def _ctx(request: Request, **kw):
-    return {"request": request, "user": current_user(request), "themes": THEMES, "version": VERSION, **kw}
+    base = {"request": request, "user": current_user(request), "themes": THEMES, "default_theme": DEFAULT_THEME, "version": VERSION,
+            "menus": MENUS, "as_of": dt.date.today().isoformat(), "cluster": {"server": "suci-1", "members": 3}}   # the top bar, on every page
+    return {**base, **kw}
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -189,5 +189,4 @@ def home(request: Request):
     u = current_user(request)
     if not u:
         return RedirectResponse("/login?next=/home", status_code=303)
-    return templates.TemplateResponse(request, "home.html", _ctx(request, menus=MENUS, tiles=TILES, editions=EDITIONS,
-                                                                  as_of=dt.date.today().isoformat(), cluster={"server": "suci-1", "members": 3}))
+    return templates.TemplateResponse(request, "home.html", _ctx(request, tiles=TILES, editions=EDITIONS))
