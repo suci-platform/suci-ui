@@ -1,0 +1,9 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+<div class="dd">
+  <button class="tool-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Choose theme" title="Theme (T)" data-theme-menu>{{ icon("palette") }}</button>
+  <div class="dd-menu" role="menu">
+    <div class="dd-head">Theme</div>
+    {% for t in themes %}<button class="dd-item" type="button" role="menuitemradio" data-theme-choice="{{ t.id }}"><span class="swatch swatch-{{ t.id }}"></span><span>{{ t.label }}<small>{{ t.note }}</small></span></button>
+    {% endfor %}
+  </div>
+</div>

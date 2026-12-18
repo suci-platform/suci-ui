@@ -1,0 +1,14 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+<nav class="nav-public" aria-label="Primary">
+  <div class="inner">
+    {% include "_brand.html" %}
+    <div class="links">
+      <a class="hide-sm" href="/#trust">Trust</a>
+      <a class="hide-sm" href="/#library">The library</a>
+      <a class="hide-sm" href="/#agents">Agents</a>
+      <a class="hide-sm" href="/#regulation">Regulation</a>
+      {% include "_theme_menu.html" %}
+      {% if request.url.path != "/login" %}<a href="/login" class="btn-pill btn-accent btn-sm" data-sign-in>Sign in</a>{% endif %}
+    </div>
+  </div>
+</nav>

@@ -1,0 +1,19 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}My library · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>Good to see you, {{ user.display }}.</h1>
+  <p class="lead">Your Library Card: <b>{{ user.role }}</b> · everything below is as of <span class="mono">{{ as_of }}</span>.</p>
+  <div class="tiles">
+    {% for t in tiles %}<a class="tile" href="{{ t.href }}">{{ icon(t.icon) }}<b>{{ t.title }}</b><span>{{ t.text }}</span></a>{% endfor %}
+  </div>
+  <div class="panel">
+    <h2>Recently changed Editions</h2>
+    <table>
+      <thead><tr><th>Volume</th><th>Edition</th><th>Changed</th><th>What changed</th></tr></thead>
+      <tbody>{% for e in editions %}<tr><td class="cn">{{ e.cn }}</td><td class="ed">@{{ e.ed }}</td><td class="mono">{{ e.date }}</td><td>{{ e.what }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE.
-"""The FastAPI application: health, the Sūci Sutras under /suci (painted by Drishti Elements through Drishti Rachana).
+"""The FastAPI application: the Sūci shell (landing, sign-in, home; app/shell.py), health, and the Sūci Sutras under /suci (painted by Drishti
+Elements through Drishti Rachana).
 
 Run:  uv run uvicorn app.main:app --reload
 """
@@ -7,6 +8,9 @@ from pathlib import Path
 
 from drishti_rachana.adapters.fastapi import RachanaRouter
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from app import shell
 
 SUTRAS = Path(__file__).resolve().parent.parent / "sutras"
 
@@ -24,6 +28,8 @@ def shelves():
 
 
 app.include_router(rachana, prefix="/suci")
+app.mount("/static", StaticFiles(directory=shell.WEB / "static"), name="static")
+app.include_router(shell.router)
 
 
 @app.get("/health")

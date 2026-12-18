@@ -23,6 +23,12 @@ The user interface of the [Sūci platform](https://github.com/suci-platform).
 The screens (Stacks, Shelves, Reading Room, Dock, Diff, Hold Shelf, Exam Room and others) are listed in the
 [product document](https://github.com/suci-platform/suci-docs/blob/main/product/Suci_Product_Document.md), section 8.7.
 
+## The shell
+
+Landing page, sign-in, themes and the signed-in top bar live in `app/shell.py` and `app/web/` (templates, CSS, JS), in Drishti
+Console's design language with Sūci's own palettes. Development users: `SUCI_UI_USERS="name:password:role,..."` (default `demo:demo:Reader`);
+`SUCI_UI_SECRET` signs the session cookie. Entra ID / OIDC arrives in Sprint 2.
+
 ## Run
 
 ```bash

@@ -1,0 +1,30 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. The one top bar for anyone signed in. #}
+<header class="topbar">
+  {% with href="/home" %}{% include "_brand.html" %}{% endwith %}
+  <nav class="menus" aria-label="Main">
+    {% for m in menus %}<div class="dd">
+      <button class="menu-btn{% if m.current %} current{% endif %}" type="button" aria-haspopup="menu" aria-expanded="false">{{ m.label }} {{ icon("chevron", "caret") }}</button>
+      <div class="dd-menu dd-start" role="menu">
+        {% for it in m["items"] %}{% if it == "-" %}<hr class="dd-sep">{% else %}<a class="dd-item" role="menuitem" href="{{ it.href }}">{{ icon(it.icon) }}<span>{{ it.label }}<small>{{ it.note }}</small></span></a>{% endif %}
+        {% endfor %}
+      </div>
+    </div>{% endfor %}
+  </nav>
+  <label class="ask hide-sm">{{ icon("search") }}<span class="sr-only">Ask</span><input data-ask type="search" placeholder="Ask the Librarian, or go to a Call Number…  /"></label>
+  <div class="right">
+    <span class="asof" title="Everything you see is as of this date, through your Library Card">{{ icon("clock") }} as of {{ as_of }}</span>
+    <span class="cluster-dot hide-sm" title="Connected to {{ cluster.server }} · {{ cluster.members }} servers in the cluster"><i></i>{{ cluster.server }}</span>
+    {% include "_theme_menu.html" %}
+    <div class="dd">
+      <button class="user-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="{{ user.display }}: account menu"><span class="avatar" aria-hidden="true">{{ user.initial }}</span><span class="hide-sm">{{ user.display }}</span></button>
+      <div class="dd-menu user-menu" role="menu">
+        <div class="dd-head">{{ user.display }} · {{ user.role }}</div>
+        <a class="dd-item" role="menuitem" href="/home">{{ icon("library") }}<span>My library</span></a>
+        <a class="dd-item" role="menuitem" href="/account">{{ icon("user") }}<span>My account<small>Library Card, roles, theme</small></span></a>
+        <a class="dd-item" role="menuitem" href="/account#access">{{ icon("key") }}<span>What can I see?<small>Explain my access, as of any date</small></span></a>
+        <hr class="dd-sep">
+        <form method="post" action="/logout"><button class="dd-item" role="menuitem" type="submit">{{ icon("logout") }}<span>Sign out</span></button></form>
+      </div>
+    </div>
+  </div>
+</header>

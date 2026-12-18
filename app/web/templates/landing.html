@@ -1,0 +1,107 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% macro card(ic, title, text, star=false) -%}
+<div class="lp-card">{{ icon(ic) }}<h3>{{ title }}{% if star %} <span class="star" title="Where Sūci leads">*</span>{% endif %}</h3><p>{{ text }}</p></div>
+{%- endmacro %}
+{% block content %}
+<section class="lp-hero">
+  <div class="lp-wrap">
+    {% if signed_out %}<p class="lp-notice" role="status" data-signed-out>{{ icon("check") }} Signed out. <a href="/login">Sign in again</a></p><br>{% endif %}
+    <span class="lp-badge"><span class="dot" aria-hidden="true"></span>A knowledge library for regulated banks</span>
+    <h1 class="lp-title">Every answer has a <span class="lp-grad">Call Number.</span></h1>
+    <p class="lp-sentinel">Find it. <b>Prove it.</b></p>
+    <p class="lp-sub">Sūci (सूचि, <em>index, catalogue, a precision needle</em>) keeps every policy, fact and graph at a Call Number, every
+      version as a signed Edition, and every AI answer grounded claim by claim, signed, and replayable for a regulator years later.</p>
+    <div class="lp-cta">
+      <a class="btn-pill btn-accent" href="/login">{{ icon("arrow-right") }} Open the library</a>
+      <a class="btn-pill btn-ghost" href="#trust">How Sūci proves an answer</a>
+    </div>
+    <div class="lp-stage">
+      <canvas id="lpHero" data-questions="{{ questions | tojson | forceescape }}" role="img"
+        aria-label="Documents arrive, take a Call Number and a signed Edition, join the library's graph, and a question comes back as a grounded answer with a receipt"></canvas>
+      <div class="lp-stage-caption"><span>document → Call Number → Edition @N → graph → grounded answer + receipt</span>
+        <span><span id="lpHeroClock">{{ questions[0].q }}</span><button type="button" class="lp-replay" data-replay="lpHero">{{ icon("replay") }} Replay</button></span></div>
+    </div>
+  </div>
+</section>
+
+<div class="lp-wrap">
+  <div class="lp-stats" role="list">
+    <div role="listitem"><b>0</b><span>disclosures allowed by the leakage suite</span></div>
+    <div role="listitem"><b>@N</b><span>every version an immutable, signed Edition</span></div>
+    <div role="listitem"><b>as&nbsp;of</b><span>any date: content, access and ontology</span></div>
+    <div role="listitem"><b>3</b><span>regulatory regions: EU, US, Canada</span></div>
+  </div>
+</div>
+
+<section class="lp-section" id="trust">
+  <div class="lp-wrap lp-grid2">
+    <div>
+      <div class="lp-kicker">Answer Receipts · claim-level grounding</div>
+      <h2 class="lp-h2">An answer is a record, not a guess.</h2>
+      <p class="lp-lead">Every claim in an answer points at the Edition and passage that supports it. The answer is signed (ML-DSA and
+        Ed25519), logged in a Merkle tree, and carries the reader's Library Card and the date it was asked "as of". Years later, an examiner
+        replays it and gets the same answer, or sees exactly what changed.</p>
+    </div>
+    <div class="code-panel" aria-label="An Answer Receipt">
+      <div class="bar"><i></i><i></i><i></i>&nbsp; receipt rcpt-7Q2M</div>
+<pre><span class="tok-k">question</span>: <span class="tok-s">"Unsecured limit for a non-bank financial group?"</span>
+<span class="tok-k">as_of</span>: 2027-03-14     <span class="tok-k">reader</span>: priya (Credit Risk)
+<span class="tok-k">answer</span>: EUR 50,000,000
+<span class="tok-k">claims</span>:
+  - <span class="tok-s">"EUR 50m"</span> ← <span class="tok-s">cn=Counterparty Credit Policy,…@7 §4.2</span>
+<span class="tok-k">contradiction</span>: Treasury Limits Handbook @3 says EUR 40m
+<span class="tok-k">signed</span>: ML-DSA-65 + Ed25519   <span class="tok-k">merkle_leaf</span>: 88,213
+<span class="tok-ok">✓ verified · replayable</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="lp-section" id="library">
+  <div class="lp-wrap">
+    <div class="lp-kicker">The Grand Library</div>
+    <h2 class="lp-h2">Built for people who answer to regulators.</h2>
+    <div class="lp-cards">
+      {{ card("library", "Call Numbers", "Library › Wing › Stack › Volume. One address per document, and the address carries its access rules.") }}
+      {{ card("time", "Time Machine", "Ask anything as of any past date: the content, who could see it, and the ontology of that day.", true) }}
+      {{ card("shield", "Access at every hop", "Library Cards filter before ranking and at every graph hop. DENY always wins. Zero leaks or no release.", true) }}
+      {{ card("graph", "Ontology-driven graphs", "Several ontologies per document; focus groups across nodes and ontologies; SHACL at the door.") }}
+      {{ card("ripple", "Impact Ripple", "A policy changes: Sūci finds the procedures, controls and earlier AI answers that relied on it.", true) }}
+      {{ card("receipt", "Answer Receipts", "Signed, logged, replayable answers, grounded claim by claim.", true) }}
+    </div>
+  </div>
+</section>
+
+<section class="lp-section" id="agents">
+  <div class="lp-wrap lp-grid2">
+    <div>
+      <div class="lp-kicker">Agents, governed</div>
+      <h2 class="lp-h2">An agent never sees more than its person.</h2>
+      <p class="lp-lead">Sūci's MCP server lets AI agents search, read and query the graph, always inside the intersection of the agent's
+        and its person's Library Cards, and every call is on the record.</p>
+    </div>
+    <div class="lp-cards" style="grid-template-columns:1fr 1fr">
+      {{ card("agent", "MCP, in Java", "search_catalog, get_edition, query_graph: the same scope rules as people.") }}
+      {{ card("server", "Self-healing cluster", "Servers gossip, balance work and fail over; the UI follows them by itself.") }}
+    </div>
+  </div>
+</section>
+
+<section class="lp-section" id="regulation">
+  <div class="lp-wrap">
+    <div class="lp-kicker">Regulation-as-Code · the Exam Room</div>
+    <h2 class="lp-h2">From obligation to evidence, in one graph.</h2>
+    <p class="lp-lead">DORA, the EU AI Act, BCBS 239, SR 11-7, OSFI E-23 and more: obligations map to policies, controls and evidence, and
+      examiners work in a bounded, logged Exam Room.</p>
+  </div>
+</section>
+
+<section class="lp-close">
+  <div class="lp-wrap">
+    <h2 class="lp-h2">Find it. Prove it.</h2>
+    <p class="lp-lead" style="margin:0 auto 20px">सूचि: the index that knows where everything is, and the needle that finds it.</p>
+    <a class="btn-pill btn-accent" href="/login">{{ icon("arrow-right") }} Open the library</a>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/suci_landing.js"></script>{% endblock %}
