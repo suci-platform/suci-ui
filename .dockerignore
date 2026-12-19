@@ -1,0 +1,8 @@
+.venv
+**/__pycache__
+.pytest_cache
+tests
+tools
+brand
+.git
+config/application.local.yaml

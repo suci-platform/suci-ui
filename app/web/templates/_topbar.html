@@ -13,7 +13,7 @@
   <label class="ask hide-sm">{{ icon("search") }}<span class="sr-only">Ask</span><input data-ask type="search" placeholder="Ask the Librarian, or go to a Call Number…  /"></label>
   <div class="right">
     <span class="asof" title="Everything you see is as of this date, through your Library Card">{{ icon("clock") }} as of {{ as_of }}</span>
-    <span class="cluster-dot hide-sm" title="Connected to {{ cluster.server }} · {{ cluster.members }} servers in the cluster"><i></i>{{ cluster.server }}</span>
+    <span class="cluster-dot hide-sm" title="Connected to {{ cluster.server }} · {{ cluster.members }} server{{ "s" if cluster.members != 1 }} in the cluster"><i></i>{{ cluster.server }}</span>
     {% include "_theme_menu.html" %}
     <div class="dd">
       <button class="user-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="{{ user.display }}: account menu"><span class="avatar" aria-hidden="true">{{ user.initial }}</span><span class="hide-sm">{{ user.display }}</span></button>

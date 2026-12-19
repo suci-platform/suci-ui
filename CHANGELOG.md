@@ -12,6 +12,8 @@
   (`auth_routes.py`, `home_routes.py`, `common.py`), `run_suci_web.py` (development run, port 19480).
 - Settings from the environment: `SUCI_SERVERS`, `SUCI_TOKEN_SECRET` (the server's `suci.auth.token-secret`),
   `SUCI_SESSION_SECRET`, `SUCI_CONSOLE_AUTH`, `SUCI_SECURE_COOKIE`, `SUCI_CONSOLE_ZONE`, `SUCI_PROFILE`.
+- **Container image** (`Dockerfile`): `python:3.13-slim`, dependencies from `uv.lock`; settings from `--settings` or `SUCI_*`.
+- The top bar says "1 server", not "1 servers".
 - **Admin > Directory, Roles and Audit log** (`app/routes/admin_routes.py`), drawn from Sūci Server's answers:
   - **Directory**: walk the hierarchy by Call Number; each node shows its editions, the latest one's window now (live, scheduled,
     expired but kept), protection and classification, and never what a document says.
