@@ -153,6 +153,19 @@ class BackendClient:
     def unbind_ontology(self, ident, at: str, ontology_iri: str) -> None:
         self._send("DELETE", "/stacks/ontologies", ident, params={"at": at, "ontologyIri": ontology_iri})
 
+    # ------------------------------------------------------------------------------------------------------------------------ hold shelf
+    def holds(self, ident, under: str | None = None) -> dict:
+        """The open holds under a node that this person may review: {holds:[...]}, each with its own `you` flags."""
+        return self._get("/holdshelf", ident, params={"under": under} if under else None)
+
+    def hold(self, ident, hold_id: str) -> dict:
+        """One hold: its SHACL report (Turtle), the report's SHA-256 and the bindings used, with `you:{revalidate, release}`."""
+        return self._get(f"/holdshelf/{quote(hold_id, safe='')}", ident)
+
+    def hold_act(self, ident, hold_id: str, action: str, reason: str | None = None) -> dict:
+        """action is revalidate, release or withdraw; release and withdraw carry a reason."""
+        return self._send("POST", f"/holdshelf/{quote(hold_id, safe='')}/{action}", ident, **({"json": {"reason": reason}} if reason is not None else {}))
+
     # ------------------------------------------------------------------------------------------------------------------------- dock
     def acquisitions(self, ident, volume: str | None = None, limit: int = 50) -> list:
         """Mine, newest first; or a Volume's (for those who write there)."""

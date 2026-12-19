@@ -1,0 +1,43 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Hold · Hold Shelf · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/holdshelf">Hold Shelf</a><span aria-hidden="true">›</span><b aria-current="page">{{ h.volumeName or h.volume }} {{ h.edition }}</b></nav>
+  <h1>{{ icon("shield") }} {{ h.volumeName or h.volume }} <span class="ed">{{ h.edition }}</span></h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <div class="facts">
+    <div><small>Volume</small><span class="cn">{{ h.volume }}</span></div>
+    <div><small>Reason</small><span class="badge">{{ h.reason }}</span></div>
+    <div><small>Violations</small><span class="mono">{{ h.violations }}</span></div>
+    <div><small>Held</small><span class="mono small">{{ (h.heldAt or "")[:16]|replace("T", " ") }}</span></div>
+    {% if h.resolution %}<div><small>Resolved</small><span><b>{{ h.resolution }}</b> <span class="mono small">{{ (h.resolvedAt or "")[:16]|replace("T", " ") }}</span> by {{ h.resolvedBy or "" }}</span></div>
+    {% if h.note %}<div><small>Note</small><span>{{ h.note }}</span></div>{% endif %}{% endif %}
+  </div>
+  <div class="panel"><h2>Bindings used</h2>
+    {% if h.bindings %}<table><thead><tr><th>Ontology</th><th>Edition</th></tr></thead><tbody>
+      {% for b in h.bindings %}<tr><td class="mono small">{{ b.ontologyIri }}</td><td class="mono small">{{ b.versionIri }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<p class="empty">No binding was used.</p>{% endif %}</div>
+  <div class="panel"><h2>SHACL report (Turtle)</h2>
+    <p class="muted small mono" style="margin:8px 16px 0">SHA-256 {{ h.reportSha256 or "" }}</p>
+    {% if h.report is none %}<p class="empty">The report was erased when the Edition was shredded; the SHA-256 is kept as proof.</p>
+    {% else %}<pre class="turtle mono small" tabindex="0" style="margin:0;padding:12px 16px;max-height:420px;overflow:auto;white-space:pre">{{ h.report }}</pre>{% endif %}</div>
+
+  {% if you.revalidate or you.release %}
+  <div class="panel form"><h2>Actions</h2>
+    {% if you.revalidate %}<form method="post" action="/holdshelf/revalidate" style="padding:0 16px 12px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ h.holdId }}">
+      <button class="btn-pill btn-accent" type="submit">Revalidate</button>
+      <span class="muted small">Checks again against the bindings as they are now. A pass publishes the Edition.</span></form>{% endif %}
+    {% if you.release %}<form method="post" action="/holdshelf/confirm" style="padding:0 16px 12px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ h.holdId }}">
+      <label>Reason (at least {{ min_reason }} characters)<input class="field" name="reason" minlength="{{ min_reason }}" required></label>
+      <button class="btn-pill btn-ghost" type="submit" name="action" value="release">Release</button>
+      <button class="btn-pill btn-ghost" type="submit" name="action" value="withdraw">Withdraw</button>
+      <p class="muted small">You cannot release an Edition you uploaded yourself. A withdrawn Edition is never shown.</p></form>{% endif %}
+  </div>
+  {% elif h.resolution %}<div class="panel"><p class="muted">This hold is resolved. It is shown read-only.</p></div>
+  {% else %}<div class="panel"><p class="muted">You may read this hold; acting on it needs the holdshelf.review or holdshelf.release power at this node.</p></div>{% endif %}
+  <p><a class="btn-pill btn-ghost btn-sm" href="/holdshelf?{{ {'under': h.volume}|urlencode }}">{{ icon("arrow-left") }} Hold Shelf</a></p>
+</div>
+{% endblock %}

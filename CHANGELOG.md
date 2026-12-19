@@ -3,6 +3,7 @@
 
 ## Unreleased: a thin console, shaped like drishti-console
 
+- **Hold Shelf (`/holdshelf`).** Choose a node, see the holds under it (Edition, Volume, reason, violations, held time, bindings used), open one to read its SHACL report (escaped Turtle, never HTML), report SHA-256 and bindings. Revalidate, Release and Withdraw appear only when the server's `you` flags allow; Release and Withdraw ask for a reason of at least 10 characters and go through a confirm page; the server's one-sentence refusals (403, 404) are shown as they are. The fake server has the five Hold Shelf endpoints.
 - **Sūci Server does the work; the console draws.** Sign-in is verified by the server (`POST /api/v1/auth/login` with the console's
   service token); the server opens and keeps the session (any console serves any user; sign-out or deactivation ends it everywhere);
   menus and Home tiles come from `GET /api/v1/shell`, each item already decided by the person's powers. No users, menus or sample

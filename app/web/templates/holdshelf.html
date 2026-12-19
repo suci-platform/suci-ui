@@ -1,0 +1,41 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Hold Shelf · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  {% with base="/holdshelf", key="under" %}{% include "_crumbs.html" %}{% endwith %}
+  <h1>{{ icon("shield") }} Hold Shelf</h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <p class="lead">An Edition that fails the SHACL check waits here. Readers stay on the version before it until a curator revalidates or releases it.</p>
+
+  {% if holds is not none %}
+  <div class="panel"><h2>Holds under {{ crumbs[-1].label if crumbs else "here" }} · {{ holds|length }}</h2>
+    {% if holds %}<table>
+      <thead><tr><th>Volume</th><th>Edition</th><th>Reason</th><th>Violations</th><th>Held</th><th>Bindings used</th><th></th></tr></thead>
+      <tbody>{% for h in holds %}<tr>
+        <td><b>{{ h.volumeName or h.volume }}</b><div class="cn small">{{ h.volume }}</div></td>
+        <td><span class="ed">{{ h.edition }}</span></td>
+        <td><span class="badge">{{ h.reason }}</span></td>
+        <td class="mono">{{ h.violations }}</td>
+        <td class="mono small nowrap">{{ (h.heldAt or "")[:16]|replace("T", " ") }}</td>
+        <td class="mono small">{% for b in h.bindings or [] %}{{ b.version or b.versionIri }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+        <td><a class="btn-pill btn-ghost btn-sm" href="/holdshelf/hold?{{ {'id': h.holdId}|urlencode }}">Open</a></td>
+      </tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">No Edition is on hold here.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="panel">
+    <h2>{% if holds is not none %}Choose another node{% else %}Choose a node{% endif %}</h2>
+    {% if children %}<table>
+      <thead><tr><th>Name</th><th>Type</th><th></th></tr></thead>
+      <tbody>{% for n in children %}<tr>
+        <td><a href="/holdshelf?{{ {'under': n.callNumber}|urlencode }}"><b>{{ n.name }}</b></a><div class="cn small">{{ n.callNumber }}</div></td>
+        <td><span class="badge b-{{ n.type|lower }}">{{ n.type|title }}</span></td>
+        <td><a class="btn-pill btn-ghost btn-sm" href="/holdshelf?{{ {'under': n.callNumber}|urlencode }}">Show holds</a></td>
+      </tr>{% endfor %}</tbody></table>
+    {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="/holdshelf?{{ {'under': under or '', 'after': more}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
+    {% else %}<p class="empty">Nothing {% if under %}under here{% else %}to show{% endif %} that you can see.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

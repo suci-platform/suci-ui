@@ -60,11 +60,61 @@ class FakeSuciServer:
         for v in ("1.0.0", "2.0.0"):
             self.add_edition(f"https://onto.example/risk/{v}", v, owl=f"# risk {v}\n<x> rdfs:label \"<script>alert(1)</script>\" .")
         self.bind_at("o=Bank", "https://onto.example/risk", "https://onto.example/risk/1.0.0")
+        self.hold_calls: list[dict] = []
+        self.hold_flags: dict | None = None             # None: the reviewer may do everything; a test can set the `you` flags it wants
+        self.holds_db: dict[str, dict] = {
+            "h-1": self.make_hold("h-1", "Credit Policy 3", acquirer="ted", report="@prefix sh: <http://www.w3.org/ns/shacl#> .\n[] sh:resultMessage \"owner is missing\" ."),
+            "h-2": self.make_hold("h-2", "Credit Policy 4", acquirer="root", violations=1)}
         self.holders: list[dict] = [
             {"assignmentId": "a-1", "principal": "ted", "displayName": "Ted", "role": "writer", "level": "NODE", "scope": "ou=Risk,o=Bank",
              "relation": "HERE", "validFrom": "2027-01-01T00:00:00Z", "grantedBy": "root"},
             {"assignmentId": "a-2", "principal": "root", "displayName": "Platform Admin", "role": "admin", "level": "NODE", "scope": "o=Bank",
              "relation": "INHERITED", "validFrom": "2027-01-01T00:00:00Z", "grantedBy": "setup"}]
+
+    VOL = "cn=Credit Policy,ou=Risk,o=Bank"
+
+    def make_hold(self, hold_id, edition, acquirer, violations=2, report="# report"):
+        import hashlib as _h
+        return {"holdId": hold_id, "volume": self.VOL, "volumeName": "Credit Policy", "edition": edition, "reason": "SHACL", "violations": violations,
+                "heldAt": "2027-03-02T09:30:00Z", "acquirer": acquirer, "report": report, "reportSha256": _h.sha256(report.encode()).hexdigest(),
+                "bindings": [{"ontologyIri": "https://onto.example/risk", "versionIri": "https://onto.example/risk/1.0.0", "version": "1.0.0"}],
+                "resolution": None}
+
+    def holdshelf(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        if user != "root":
+            return refuse(403, "SUC-1003", "this needs holdshelf.review")
+        flags = self.hold_flags if self.hold_flags is not None else {"revalidate": True, "release": True}
+        open_ = lambda: [h for h in self.holds_db.values() if not h["resolution"]]
+        view = lambda h: {k: v for k, v in h.items() if k != "acquirer"} | {"you": flags if not h["resolution"] else {"revalidate": False, "release": False}}
+        if path == "/api/v1/holdshelf" and method == "GET":
+            under = req.url.params.get("under")
+            if under not in self.NODES:
+                return refuse(404, "SUC-1004", f"there is no node {under}")
+            return ok({"holds": [{k: v for k, v in view(h).items() if k not in ("report",)} for h in open_() if h["volume"].endswith(under)], "you": flags})
+        parts = path.split("/")                          # '', api, v1, holdshelf, id[, action]
+        h = self.holds_db.get(parts[4]) if len(parts) > 4 else None
+        if not h:
+            return refuse(404, "SUC-1004", "there is no such hold")
+        if method == "GET":
+            return ok(view(h))
+        if h["resolution"]:
+            return refuse(409, "SUC-1009", "this hold is resolved already")
+        action = parts[5]
+        self.hold_calls.append({"id": h["holdId"], "action": action, "body": body})
+        if action == "revalidate":
+            if h["holdId"] == "h-2":
+                return ok({"resolution": None, "violations": 1, "reportSha256": h["reportSha256"]})
+            h["resolution"] = "REVALIDATED"
+            h.update(resolvedAt="2027-03-03T10:00:00Z", resolvedBy=user, note=None)
+            return ok({"resolution": "REVALIDATED"})
+        if len((body.get("reason") or "").strip()) < 10:
+            return refuse(400, "SUC-1002", "the reason must be at least 10 characters")
+        if action == "release" and h["acquirer"] == user:
+            return refuse(403, "SUC-1003", "you uploaded this Edition, so someone else must release it")
+        h["resolution"] = "RELEASED" if action == "release" else "WITHDRAWN"
+        h.update(resolvedAt="2027-03-03T10:00:00Z", resolvedBy=user, note=body.get("reason"))
+        return ok({"resolution": h["resolution"]})
 
     def add_edition(self, version_iri, version, owl="", title="Risk ontology", by="root"):
         e = {"ontologyIri": version_iri.rsplit("/", 1)[0], "versionIri": version_iri, "version": version, "title": title, "publishedAt": "2027-03-01T10:00:00Z",
@@ -226,6 +276,8 @@ class FakeSuciServer:
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+        if path == "/api/v1/holdshelf" or path.startswith("/api/v1/holdshelf/"):
+            return self.holdshelf(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/ontologies" or path.startswith(("/api/v1/ontologies/", "/api/v1/stacks/ontologies")):
             return self.ontology(req, method, path, claims["sub"], body, refuse, hdr)
         if path.startswith(("/api/v1/stacks", "/api/v1/acquisitions", "/api/v1/editions")):
