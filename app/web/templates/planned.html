@@ -1,0 +1,15 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. A page the menus name, not built yet. #}
+{% extends "base.html" %}
+{% block title %}{{ entry.label }} · Sūci{% endblock %}
+{% block content %}
+<div class="page planned-page">
+  <p class="eyebrow">{% if entry.menu %}{{ entry.menu }} · {% endif %}coming in Sprint {{ sprint }}</p>
+  <h1>{{ icon(entry.icon) }} {{ entry.label }}</h1>
+  {% if entry.note %}<p class="lead">{{ entry.note }}.</p>{% endif %}
+  <p>This page is not built yet: it arrives in <b>Sprint {{ sprint }}</b> of the plan. Your Library Card already allows it, which is
+  why it is in your menu.</p>
+  <p class="muted small">Built so far: sign-in (password, Entra ID), the Directory, roles, the audit log, and on Sūci Server signed,
+  encrypted Editions in the lake.</p>
+  <p><a class="btn-pill btn-ghost btn-sm" href="/home">{{ icon("arrow-left") }} My library</a></p>
+</div>
+{% endblock %}

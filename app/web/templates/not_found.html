@@ -1,0 +1,10 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Not found · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>Nothing here</h1>
+  <p class="lead">There is no page at <span class="mono">{{ href }}</span>{% if user %}, or your Library Card does not reach it{% endif %}.</p>
+  <p><a class="btn-pill btn-ghost btn-sm" href="{{ '/home' if user else '/' }}">{{ icon("arrow-left") }} {{ 'My library' if user else 'Home' }}</a></p>
+</div>
+{% endblock %}

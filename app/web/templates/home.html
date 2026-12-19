@@ -6,7 +6,7 @@
   <h1>Good to see you, {{ user.display }}.</h1>
   <p class="lead">Your Library Card: <b>{{ user.role }}</b> · everything below is as of <span class="mono">{{ as_of }}</span>.</p>
   <div class="tiles">
-    {% for t in tiles %}<a class="tile" href="{{ t.href }}">{{ icon(t.icon) }}<b>{{ t.title }}</b><span>{{ t.text }}</span></a>{% endfor %}
+    {% for t in tiles %}<a class="tile{% if t.planned %} planned{% endif %}" href="{{ t.href }}">{{ icon(t.icon) }}<b>{{ t.title }}{% if t.planned %} <em class="soon">Sprint {{ t.planned[1:] }}</em>{% endif %}</b><span>{{ t.text }}</span></a>{% endfor %}
   </div>
   {% if editions %}<div class="panel">
     <h2>Recently changed Editions</h2>

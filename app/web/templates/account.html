@@ -1,0 +1,27 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}My account · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("user") }} {{ me.displayName }}</h1>
+  <p class="lead">Signed in as <span class="mono">{{ me.username }}</span>. Sūci Server decides everything below; this page only shows it.</p>
+  <section class="card-block">
+    <h2>Roles</h2>
+    {% if me.roles %}<p>{% for r in me.roles %}<span class="chip">{{ r }}</span> {% endfor %}</p>
+    {% else %}<p class="muted">No role yet: ask an administrator for one.</p>{% endif %}
+    <p class="muted small">Node roles (reader, writer, curator, admin) hold at a node and everything below it; platform roles hold over the
+    whole installation. Where each role is held is shown on Admin › Roles to those who manage it.</p>
+  </section>
+  <section class="card-block" id="access">
+    <h2>What can I do?</h2>
+    {% if every %}<p><b>Everything, at every node</b> (system-admin). Every content read you make is flagged in the audit log for
+    compliance officers and auditors.</p>{% endif %}
+    {% if powers %}<ul class="powers">{% for p in powers %}<li class="mono">{{ p }}</li>{% endfor %}</ul>{% elif not every %}<p class="muted">Nothing yet.</p>{% endif %}
+    <p class="muted small">Explaining your access document by document, as of any date, arrives with the Access explorer (Sprint 17).</p>
+  </section>
+  <section class="card-block">
+    <h2>Theme</h2>
+    <p class="muted small">Choose one of the twelve themes from the palette in the top bar; it is kept with your account.</p>
+  </section>
+</div>
+{% endblock %}

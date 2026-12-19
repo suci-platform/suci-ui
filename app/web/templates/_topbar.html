@@ -5,7 +5,7 @@
     {% for m in menus %}<div class="dd">
       <button class="menu-btn{% if m.current %} current{% endif %}" type="button" aria-haspopup="menu" aria-expanded="false">{{ m.label }} {{ icon("chevron", "caret") }}</button>
       <div class="dd-menu dd-start" role="menu">
-        {% for it in m["items"] %}{% if it.separator %}<hr class="dd-sep">{% else %}<a class="dd-item" role="menuitem" href="{{ it.href }}">{{ icon(it.icon) }}<span>{{ it.label }}<small>{{ it.note }}</small></span></a>{% endif %}
+        {% for it in m["items"] %}{% if it.separator %}<hr class="dd-sep">{% else %}<a class="dd-item{% if it.planned %} planned{% endif %}" role="menuitem" href="{{ it.href }}"{% if it.planned %} title="Coming in Sprint {{ it.planned[1:] }}"{% endif %}>{{ icon(it.icon) }}<span>{{ it.label }}{% if it.planned %} <em class="soon">Sprint {{ it.planned[1:] }}</em>{% endif %}<small>{{ it.note }}</small></span></a>{% endif %}
         {% endfor %}
       </div>
     </div>{% endfor %}

@@ -227,3 +227,15 @@ html.theme-fading body, html.theme-fading body * { transition: background-color 
 .filters label { display: flex; gap: 6px; align-items: center; color: var(--d-muted); font-size: 14px; }
 .row-priv td { background: color-mix(in srgb, var(--d-bad) 8%, transparent); }
 .nowrap { white-space: nowrap; }
+
+/* Pages the menus name before they are built: greyed, with the sprint that builds them */
+.dd-item.planned, .tile.planned { opacity: .62; }
+.dd-item.planned:hover, .tile.planned:hover { opacity: .9; }
+.soon { font: 600 10.5px var(--d-font-mono); font-style: normal; color: var(--d-accent); border: 1px solid var(--d-accent); border-radius: 999px;
+        padding: 0 6px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
+.eyebrow { font: 600 12px var(--d-font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--d-accent); margin: 0 0 6px; }
+.card-block { border: 1px solid var(--d-border); border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
+.card-block h2 { font-size: 16px; margin: 0 0 8px; }
+.chip { display: inline-block; font: 12px var(--d-font-mono); border: 1px solid var(--d-border); border-radius: 6px; padding: 1px 7px; }
+.powers { columns: 2; margin: 6px 0; padding-left: 18px; }
+@media (max-width: 640px) { .powers { columns: 1; } }

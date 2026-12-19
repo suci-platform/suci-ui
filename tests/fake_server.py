@@ -24,9 +24,9 @@ PROFILES = {
 PASSWORDS = {"priya": "priya-long-password", "root": "root-long-password!"}
 LIBRARY = {"label": "Library", "items": [{"href": "/stacks", "icon": "library", "label": "Stacks", "note": "Browse", "separator": False},
                                          {"separator": True},
-                                         {"href": "/time-machine", "icon": "time", "label": "Time Machine", "note": "As of any date", "separator": False}]}
-ADMIN = {"label": "Admin", "items": [{"href": "/admin/access", "icon": "shield", "label": "Access explorer", "note": "", "separator": False}]}
-TILE = {"href": "/rooms", "icon": "room", "title": "Reading Rooms", "text": "Pick up where you left off."}
+                                         {"href": "/time-machine", "icon": "time", "label": "Time Machine", "note": "As of any date", "separator": False, "planned": "S14"}]}
+ADMIN = {"label": "Admin", "items": [{"href": "/admin/access", "icon": "shield", "label": "Access explorer", "note": "Who can see what", "separator": False, "planned": "S17"}]}
+TILE = {"href": "/rooms", "icon": "room", "title": "Reading Rooms", "text": "Pick up where you left off.", "planned": "S14"}
 
 
 def _unb64(s: str) -> bytes:

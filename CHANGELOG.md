@@ -12,6 +12,9 @@
   (`auth_routes.py`, `home_routes.py`, `common.py`), `run_suci_web.py` (development run, port 19480).
 - Settings from the environment: `SUCI_SERVERS`, `SUCI_TOKEN_SECRET` (the server's `suci.auth.token-secret`),
   `SUCI_SESSION_SECRET`, `SUCI_CONSOLE_AUTH`, `SUCI_SECURE_COOKIE`, `SUCI_CONSOLE_ZONE`, `SUCI_PROFILE`.
+- **Every link leads somewhere.** Pages the server marks planned are greyed in the menus and on Home with the sprint that builds them;
+  opening one explains what it will do. **My account** shows your roles and what you can do. Any other path is a proper "Nothing here"
+  page (404), never a bare error.
 - **Sign in with your organisation** (Entra ID, Okta, Ping): the button shows when Sūci Server offers it (`/login/oidc`, then the
   provider, then `/login/oidc/callback`). The server checks everything; the console keeps the state in a signed cookie so only the
   browser that started a sign-in can finish it, and never sends anyone to another site afterwards.
