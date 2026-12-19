@@ -1,0 +1,27 @@
+# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE.
+
+# Sūci console configuration, managed as drishti-console manages its own.
+# Precedence (low -> high), the same as the server's:
+#   this file < config/application.local.yaml (git-ignored) < Admin override rows (console.* rows the server keeps, read at start;
+#   changed in Admin > Configuration with four eyes) < the console.* keys of the settings files (--settings /abs/base.ini,/abs/secrets.ini:
+#   the server's own files; [console.backend] urls= is backend.urls here) < environment variables (SUCI_CONSOLE__BACKEND__URLS=...) <
+#   --backend.urls=... arguments.
+# ${VAR:default} placeholders resolve from the environment. Secrets (token_secret, session_secret) belong only in secrets.ini, a
+# <key>_file twin (a file whose first line is the secret) or the environment; they are shown as ••••.
+profile: ${SUCI_PROFILE:}                   # blank = development; production refuses sign-in off, an insecure cookie or no named server
+                                           # (the server's suci.profile in a shared settings file sets it too)
+server:
+  host: ${SUCI_CONSOLE_HOST:127.0.0.1}     # 0.0.0.0 to serve other machines (behind a proxy that ends TLS)
+  port: ${SUCI_CONSOLE_PORT:19480}         # Sūci's own range (19xxx): Drishti uses 17480 (console) and 18480 (server)
+backend:
+  urls: ${SUCI_SERVERS:}                   # one or more Sūci servers, comma-separated; the rest of the cluster is learnt from them.
+                                           # Blank: http://127.0.0.1:19490 (development)
+  zone: ${SUCI_CONSOLE_ZONE:}              # this console's zone, to prefer servers in the same one (blank: none)
+auth:
+  enabled: ${SUCI_CONSOLE_AUTH:true}       # false: development only; the server must have suci.auth.enabled false too
+  token_secret: ${SUCI_TOKEN_SECRET:}      # secret, the server's suci.auth.token-secret: signs the short-lived token sent with every call
+  session_secret: ${SUCI_SESSION_SECRET:}  # secret: signs the session cookie (at least 32 characters)
+  secure_cookie: ${SUCI_SECURE_COOKIE:true}  # the cookie over HTTPS only; false for http://127.0.0.1
+  session_hours: 10                        # how long a sign-in lasts (the server caps it at suci.auth.session-hours)
+  token_ttl_seconds: 300                   # how long one call's token is valid
+  recheck_seconds: 10                      # how long the server's answer "this session still stands" is reused

@@ -1,27 +1,39 @@
 # Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE.
-"""Runs the console for development (port 19480; Sūci Server on 19490: Sūci's own range, beside Drishti's 17480/18480) (as drishti-console's run_drishti_web.py): against a Sūci Server on http://localhost:19490 whose
-suci.yaml has auth.token-secret set to the development secret below. Never for production: the secrets are public.
+"""Runs the console (as drishti-console's run_drishti_web.py). Settings: config/application.yaml, config/application.local.yaml, the
+console.* keys of the settings files, the environment, then the arguments (core/config.py).
 
-    python run_suci_web.py [--port 19480] [--server http://localhost:19490]
+    python run_suci_web.py --settings /etc/suci/base.ini,/etc/suci/secrets.ini [--server.port=19480] [--backend.urls=URL,...]
+    python run_suci_web.py --dev        # development: a Sūci Server on 127.0.0.1:19490 with the development token secret below
+
+--dev fills only what nothing else set, with secrets that are public: never for production.
 """
-import argparse
+import json
 import os
+import sys
+
+from app.core import settings_ini
+from app.core.config import load_settings
 
 DEV_TOKEN_SECRET = "dev-only-token-secret-0123456789abcdef"
+DEV_SESSION_SECRET = "dev-only-session-secret-0123456789abcdef"
 
 
-def main() -> None:
-    p = argparse.ArgumentParser(description="Run the Sūci console for development")
-    p.add_argument("--port", type=int, default=19480)
-    p.add_argument("--server", default="http://localhost:19490")
-    a = p.parse_args()
-    os.environ.setdefault("SUCI_UI_SERVERS", a.server)
-    os.environ.setdefault("SUCI_UI_TOKEN_SECRET", DEV_TOKEN_SECRET)
-    os.environ.setdefault("SUCI_UI_SESSION_SECRET", "dev-only-session-secret-0123456789abcdef")
-    os.environ.setdefault("SUCI_UI_SECURE_COOKIE", "off")
+def main(argv: list[str]) -> None:
+    dev = "--dev" in argv
+    argv = [a for a in argv if a != "--dev"]
+    if dev:
+        os.environ.setdefault("SUCI_TOKEN_SECRET", DEV_TOKEN_SECRET)
+        os.environ.setdefault("SUCI_SESSION_SECRET", DEV_SESSION_SECRET)
+        os.environ.setdefault("SUCI_SECURE_COOKIE", "false")
+    settings = load_settings(argv=argv).check()
+    for f in settings.files_read:
+        print(f"settings file {f}")
+    for k, v in settings.shown().items():
+        print(f"  {k} = {v}")
+    os.environ["SUCI_CONSOLE_ARGV"] = json.dumps(argv)          # app.main reads the same layers in the server process
     import uvicorn
-    uvicorn.run("app.main:app", host="127.0.0.1", port=a.port)
+    uvicorn.run("app.main:app", host=str(settings.get("server.host", "127.0.0.1")), port=int(settings.get("server.port", 19480)))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

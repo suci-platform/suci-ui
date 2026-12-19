@@ -59,6 +59,10 @@ class BackendClient:
     def end_session(self, session_id: str, service) -> None:
         self._send("DELETE", f"/auth/sessions/{quote(session_id, safe='')}", service)
 
+    def console_settings(self, service) -> dict:
+        """The console.* Admin override rows the server keeps (read at the console's start)."""
+        return self._get("/console/settings", service) or {}
+
     # ------------------------------------------------------------------------------------------------------------------------ shell
     def me(self, ident) -> dict:
         return self._get("/me", ident)

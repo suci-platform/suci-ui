@@ -10,8 +10,13 @@
 - Drishti-console's layout and names: `app/core/` (`config.py`, `backend.py` `BackendClient`/`BackendError`, `auth.py`
   `Auth`/`Identity`/`mint_token`, `shell_model.py`, `themes.py`, `cluster.py`, `app.py` `create_app`), `app/routes/`
   (`auth_routes.py`, `home_routes.py`, `common.py`), `run_suci_web.py` (development run, port 19480).
-- Settings from the environment: `SUCI_UI_SERVERS`, `SUCI_UI_TOKEN_SECRET` (the server's `auth.token-secret`),
-  `SUCI_UI_SESSION_SECRET`, `SUCI_UI_AUTH`, `SUCI_UI_SECURE_COOKIE`, `SUCI_UI_ZONE`.
+- Settings from the environment: `SUCI_SERVERS`, `SUCI_TOKEN_SECRET` (the server's `suci.auth.token-secret`),
+  `SUCI_SESSION_SECRET`, `SUCI_CONSOLE_AUTH`, `SUCI_SECURE_COOKIE`, `SUCI_CONSOLE_ZONE`, `SUCI_PROFILE`.
+- **Settings managed as drishti-console's** (`config/application.yaml`, `app/core/config.py`, `app/core/settings_ini.py`): application.yaml
+  < `application.local.yaml` (git-ignored) < **Admin override rows** (the server's `console.*` rows, read at start) < the `console.*` keys
+  of the server's settings files (`--settings /abs/base.ini,/abs/secrets.ini`) and the shared `suci.profile` < environment
+  (`SUCI_CONSOLE__A__B`) < arguments (`--a.b=v`). `<key>_file` twins for secrets; every value knows its origin; secrets shown as ••••;
+  the production profile refuses sign-in off, an insecure cookie or no named server. `run_suci_web.py --settings ...` (or `--dev`).
 - Tests answer for Sūci Server with `tests/fake_server.py` (httpx MockTransport, real token checks); checked end to end against the real
   Spring Boot server on PostgreSQL.
 

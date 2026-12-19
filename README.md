@@ -48,7 +48,10 @@ Proprietary. All rights reserved. See [LICENSE](LICENSE).
 
 ## Run it (development)
 
-1. Start Sūci Server (`suci-server`) with `auth.token-secret: "dev-only-token-secret-0123456789abcdef"` in its `suci.yaml`.
-2. `python run_suci_web.py` (port 19480; `--server URL`, `--port N`). Sign in with a user that exists on the server.
+1. Start Sūci Server (port 19490) with a settings file, e.g. `java -Dsuci.settings.file=/abs/dev.ini,/abs/secrets.ini -jar suci-app.jar`
+   (examples in `suci-server/config/settings.examples`). Its first start creates **`suchi-dev-admin` / `suchi-dev-admin123`**.
+2. `python run_suci_web.py --settings /abs/dev.ini,/abs/secrets.ini` (port 19480): the console reads its `console.*` keys from the same
+   files. Sign in as `suchi-dev-admin`.
 
+Settings are layered exactly as the server's (and Drishti's): see `config/application.yaml` and `suci-server/docs/CONFIGURATION.md`.
 The console is thin, as drishti-console is: Sūci Server verifies sign-ins, keeps sessions and decides every menu; the console draws.

@@ -2,6 +2,7 @@
 """Application factory (as drishti-console's core/app.py): one FastAPI app serving the pages, the static files and the Sūci Sutras."""
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import httpx
@@ -14,16 +15,34 @@ from app.core.config import Settings, load_settings
 from app.core.shell_model import VERSION
 from app.core.themes import WEB
 
+log = logging.getLogger("suci.console")
 SUTRAS = Path(__file__).resolve().parent.parent.parent / "sutras"
+
+
+def _with_admin_rows(settings: Settings, backend, auth: Auth) -> Settings:
+    """The server's Admin rows for the console (layer 3), read once at start; without a server the files' values hold."""
+    from app.core.backend import BackendError
+    if not auth.enabled:
+        return settings
+    try:
+        rows = backend.console_settings(auth.service())
+    except BackendError as e:
+        log.warning("Admin override rows not read (%s); the files' values hold", e)
+        return settings
+    if rows:
+        log.info("Admin override rows in force: %s", sorted(rows))
+    return settings.with_rows(rows or {})
 
 
 def create_app(settings: Settings | None = None, transport: httpx.BaseTransport | None = None) -> FastAPI:
     """transport: tests answer for Sūci Server without a network."""
-    settings = settings or load_settings()
+    settings = (settings or load_settings()).check()
     app = FastAPI(title="Sūci UI", version=VERSION)
+    backend = make_client(settings.servers, settings.get("backend.zone"), transport)
+    settings = _with_admin_rows(settings, backend, Auth(settings)).check()
     app.state.settings = settings
     app.state.auth = Auth(settings)
-    app.state.backend = make_client(settings.servers, settings.zone, transport)
+    app.state.backend = backend
 
     from drishti_rachana.adapters.fastapi import RachanaRouter
     rachana = RachanaRouter(sutras=SUTRAS)

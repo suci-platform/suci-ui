@@ -39,6 +39,7 @@ class FakeSuciServer:
         self.sessions: dict[str, str] = {}
         self.up = True
         self.calls: list[str] = []
+        self.console_rows: dict[str, str] = {}
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -71,6 +72,8 @@ class FakeSuciServer:
         def refuse(status, code, detail):
             return httpx.Response(status, json={"code": code, "detail": detail}, headers=hdr)
 
+        if path == "/api/v1/console/settings":
+            return httpx.Response(200, json=self.console_rows, headers=hdr) if service else refuse(403, "SUC-1003", "service only")
         if path.startswith("/api/v1/auth") and not service:
             return refuse(403, "SUC-1003", "only the console's service identity may do this")
         if path == "/api/v1/auth/login":

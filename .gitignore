@@ -9,3 +9,6 @@ build/
 .idea/
 .vscode/
 .env
+
+# the site's own console settings (as drishti-console)
+config/application.local.yaml

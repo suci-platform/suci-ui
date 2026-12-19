@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass, field
 
 COOKIE = "suci_session"
-DEV_USER = "suci-dev-admin"
+DEV_USER = "suchi-dev-admin"
 _UNREACHABLE = object()
 
 
@@ -69,13 +69,13 @@ class Auth:
     """Sessions and tokens for one console process."""
 
     def __init__(self, settings):
-        self.enabled = settings.auth_enabled
-        self.session_secret = settings.session_secret
-        self.token_secret = settings.token_secret
-        self.token_ttl = settings.token_ttl_seconds
-        self.session_ttl = settings.session_hours * 3600
-        self.secure_cookie = settings.secure_cookie
-        self.recheck = max(0.0, settings.recheck_seconds)
+        self.enabled = bool(settings.get("auth.enabled", True))
+        self.session_secret = str(settings.get("auth.session_secret") or "")
+        self.token_secret = str(settings.get("auth.token_secret") or "")
+        self.token_ttl = int(settings.get("auth.token_ttl_seconds", 300))
+        self.session_ttl = int(settings.get("auth.session_hours", 10)) * 3600
+        self.secure_cookie = bool(settings.get("auth.secure_cookie", True))
+        self.recheck = max(0.0, float(settings.get("auth.recheck_seconds", 10)))
         self._checked: dict[str, tuple[float, dict | None]] = {}       # session -> (valid until, the server's answer)
         self.default = Identity(DEV_USER, "Development admin", ("*",), ("*",), admin=True)
 
