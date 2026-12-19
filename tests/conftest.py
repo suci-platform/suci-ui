@@ -14,7 +14,7 @@ def server() -> FakeSuciServer:
 
 @pytest.fixture
 def app(server):
-    settings = Settings(servers=["http://suci-1:17490"], token_secret=SECRET, session_secret="s" * 40, secure_cookie=False, recheck_seconds=0)
+    settings = Settings(servers=["http://suci-1:19490"], token_secret=SECRET, session_secret="s" * 40, secure_cookie=False, recheck_seconds=0)
     return create_app(settings, transport=server.transport())
 
 

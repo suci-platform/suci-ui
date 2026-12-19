@@ -9,7 +9,7 @@
   data live in the console any more.
 - Drishti-console's layout and names: `app/core/` (`config.py`, `backend.py` `BackendClient`/`BackendError`, `auth.py`
   `Auth`/`Identity`/`mint_token`, `shell_model.py`, `themes.py`, `cluster.py`, `app.py` `create_app`), `app/routes/`
-  (`auth_routes.py`, `home_routes.py`, `common.py`), `run_suci_web.py` (development run, port 17480).
+  (`auth_routes.py`, `home_routes.py`, `common.py`), `run_suci_web.py` (development run, port 19480).
 - Settings from the environment: `SUCI_UI_SERVERS`, `SUCI_UI_TOKEN_SECRET` (the server's `auth.token-secret`),
   `SUCI_UI_SESSION_SECRET`, `SUCI_UI_AUTH`, `SUCI_UI_SECURE_COOKIE`, `SUCI_UI_ZONE`.
 - Tests answer for Sūci Server with `tests/fake_server.py` (httpx MockTransport, real token checks); checked end to end against the real

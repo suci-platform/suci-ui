@@ -3,7 +3,7 @@
 
 | Variable | Meaning |
 |---|---|
-| SUCI_UI_SERVERS | Comma-separated seed addresses of Sūci servers; the rest of the cluster is learnt from them (default http://localhost:17490) |
+| SUCI_UI_SERVERS | Comma-separated seed addresses of Sūci servers; the rest of the cluster is learnt from them (default http://localhost:19490) |
 | SUCI_UI_AUTH | "on" (default) or "off": off is development only, and the server must have auth.enabled false too |
 | SUCI_UI_TOKEN_SECRET | Shared with the server's auth.token-secret: signs the short-lived token sent with every call |
 | SUCI_UI_SESSION_SECRET | Signs the session cookie (at least 32 characters) |
@@ -22,7 +22,7 @@ def _on(name: str, default: str) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    servers: list[str] = field(default_factory=lambda: ["http://localhost:17490"])
+    servers: list[str] = field(default_factory=lambda: ["http://localhost:19490"])
     auth_enabled: bool = True
     token_secret: str = ""
     session_secret: str = ""
@@ -41,7 +41,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    servers = [s.strip().rstrip("/") for s in os.environ.get("SUCI_UI_SERVERS", "http://localhost:17490").split(",") if s.strip()]
+    servers = [s.strip().rstrip("/") for s in os.environ.get("SUCI_UI_SERVERS", "http://localhost:19490").split(",") if s.strip()]
     return Settings(servers=servers, auth_enabled=_on("SUCI_UI_AUTH", "on"), token_secret=os.environ.get("SUCI_UI_TOKEN_SECRET", ""),
                     session_secret=os.environ.get("SUCI_UI_SESSION_SECRET", ""), secure_cookie=_on("SUCI_UI_SECURE_COOKIE", "on"),
                     zone=os.environ.get("SUCI_UI_ZONE") or None).check()

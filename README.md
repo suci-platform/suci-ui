@@ -49,6 +49,6 @@ Proprietary. All rights reserved. See [LICENSE](LICENSE).
 ## Run it (development)
 
 1. Start Sūci Server (`suci-server`) with `auth.token-secret: "dev-only-token-secret-0123456789abcdef"` in its `suci.yaml`.
-2. `python run_suci_web.py` (port 17480; `--server URL`, `--port N`). Sign in with a user that exists on the server.
+2. `python run_suci_web.py` (port 19480; `--server URL`, `--port N`). Sign in with a user that exists on the server.
 
 The console is thin, as drishti-console is: Sūci Server verifies sign-ins, keeps sessions and decides every menu; the console draws.
