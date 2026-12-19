@@ -54,11 +54,94 @@ class FakeSuciServer:
         self.ended: list[str] = []
         self.requests: list[dict] = [{"changeId": "c-7", "principal": "nina", "role": "reader", "scope": "ou=Risk,o=Bank", "proposedBy": "nina",
                                       "proposedAt": "2027-03-01T00:00:00Z", "reason": "to read the Risk policies"}]
+        self.onto_calls: list[dict] = []
+        self.editions_db: dict[str, dict] = {}
+        self.bindings: dict[str, list[dict]] = {}        # Call Number -> its own current bindings
+        for v in ("1.0.0", "2.0.0"):
+            self.add_edition(f"https://onto.example/risk/{v}", v, owl=f"# risk {v}\n<x> rdfs:label \"<script>alert(1)</script>\" .")
+        self.bind_at("o=Bank", "https://onto.example/risk", "https://onto.example/risk/1.0.0")
         self.holders: list[dict] = [
             {"assignmentId": "a-1", "principal": "ted", "displayName": "Ted", "role": "writer", "level": "NODE", "scope": "ou=Risk,o=Bank",
              "relation": "HERE", "validFrom": "2027-01-01T00:00:00Z", "grantedBy": "root"},
             {"assignmentId": "a-2", "principal": "root", "displayName": "Platform Admin", "role": "admin", "level": "NODE", "scope": "o=Bank",
              "relation": "INHERITED", "validFrom": "2027-01-01T00:00:00Z", "grantedBy": "setup"}]
+
+    def add_edition(self, version_iri, version, owl="", title="Risk ontology", by="root"):
+        e = {"ontologyIri": version_iri.rsplit("/", 1)[0], "versionIri": version_iri, "version": version, "title": title, "publishedAt": "2027-03-01T10:00:00Z",
+             "publishedBy": by, "sha256": {"linkml": "a" * 64, "owl": "b" * 64, "shacl": "c" * 64}, "owl": owl, "shacl": "# shapes", "linkml": "id: x",
+             "signature": {"algorithms": ["ML-DSA-65", "Ed25519"], "verified": True}}
+        self.editions_db[version_iri] = e
+        return e
+
+    def bind_at(self, cn, onto, version):
+        self.bindings.setdefault(cn, [])[:] = [b for b in self.bindings.get(cn, []) if b["ontologyIri"] != onto] + [
+            {"ontologyIri": onto, "versionIri": version, "validFrom": "2027-01-01T00:00:00Z", "validTo": None, "boundBy": "root", "boundAt": "2027-01-01T00:00:00Z"}]
+
+    def _effective(self, cn):
+        """Nearest binding wins, per ontology: this node's own, else its closest ancestor's (with where it came from)."""
+        out: dict[str, dict] = {}
+        chain = [cn]
+        while "," in chain[-1]:
+            chain.append(chain[-1].split(",", 1)[1])
+        for node in reversed(chain):                    # root first, so nearer ones overwrite
+            for b in self.bindings.get(node, []):
+                out[b["ontologyIri"]] = {**b, "from": node}
+        return list(out.values())
+
+    def ontology(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        q = dict(req.url.params)
+        may = user == "root"
+        if path == "/api/v1/ontologies" and method == "GET":
+            groups: dict[str, dict] = {}
+            for e in reversed(list(self.editions_db.values())):
+                g = groups.setdefault(e["ontologyIri"], {"ontologyIri": e["ontologyIri"], "title": e["title"], "editions": []})
+                g["editions"].append({k: e[k] for k in ("versionIri", "version", "title", "publishedAt", "publishedBy", "sha256")})
+            return ok({"ontologies": list(groups.values()), "you": {"publish": may}})
+        if path == "/api/v1/ontologies" and method == "POST":
+            if not may:
+                return refuse(403, "SUC-1003", "this needs ontology.publish")
+            self.onto_calls.append({"method": method, "body": req.content, "type": req.headers.get("Content-Type")})
+            if len(req.content) > 8 * 1024 * 1024:
+                return refuse(413, "SUC-1013", "the bundle is over 8 MiB")
+            try:
+                b = json.loads(req.content)
+                iri = b["versionIri"]
+            except (ValueError, KeyError, TypeError):
+                return refuse(400, "SUC-1002", "the bundle is not a suci-ontology-bundle/1: versionIri is missing")
+            old = self.editions_db.get(iri)
+            if old and old["owl"] != b.get("owl"):
+                return refuse(409, "SUC-1009", f"{iri} is published already with different content")
+            if old:
+                return ok(old)
+            return ok(self.add_edition(iri, b.get("version", "?"), owl=b.get("owl", "")), 201)
+        if path == "/api/v1/ontologies/edition":
+            e = self.editions_db.get(q.get("versionIri"))
+            return ok(e) if e else refuse(404, "SUC-1004", "there is no such Edition")
+        # /api/v1/stacks/ontologies
+        at = q.get("at") or body.get("at")
+        if at not in self.NODES:
+            return refuse(404, "SUC-1004", f"there is no node {at}")
+        if method == "GET":
+            return ok({"callNumber": at, "direct": self.bindings.get(at, []), "inherited": [b for b in self._effective(at) if b["from"] != at],
+                       "effective": self._effective(at), "you": {"bind": may}})
+        if not may:
+            return refuse(403, "SUC-1003", f"this needs ontology.publish over {at}")
+        self.onto_calls.append({"method": method, "path": path, "body": body, "query": q})
+        if path.endswith("/preview"):
+            cur = {b["ontologyIri"]: b for b in self._effective(at)}.get(body["ontologyIri"])
+            return ok({"at": at, "action": body["action"], "ontologyIri": body["ontologyIri"], "versionIri": body.get("versionIri"),
+                       "replaces": cur["versionIri"] if cur else None, "nodesAffected": 3, "volumesAffected": 1, "editionsAffected": 2,
+                       "shadowedBelow": ["ou=Special,o=Bank"]})
+        if method == "PUT":
+            if body["versionIri"] not in self.editions_db:
+                return refuse(404, "SUC-1004", f"there is no Edition {body['versionIri']}")
+            self.bind_at(at, body["ontologyIri"], body["versionIri"])
+            return ok(self.bindings[at][-1])
+        if method == "DELETE":
+            self.bindings[at] = [b for b in self.bindings.get(at, []) if b["ontologyIri"] != q["ontologyIri"]]
+            return httpx.Response(204, headers=hdr)
+        return refuse(404, "SUC-1004", "no such endpoint")
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -143,6 +226,8 @@ class FakeSuciServer:
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+        if path == "/api/v1/ontologies" or path.startswith(("/api/v1/ontologies/", "/api/v1/stacks/ontologies")):
+            return self.ontology(req, method, path, claims["sub"], body, refuse, hdr)
         if path.startswith(("/api/v1/stacks", "/api/v1/acquisitions", "/api/v1/editions")):
             return self.library(req, method, path, claims["sub"], refuse, hdr)
         if path.startswith("/api/v1/admin/people"):

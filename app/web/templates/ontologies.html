@@ -1,0 +1,38 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Ontologies · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("spark") }} Ontologies</h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <p class="lead">Each ontology is published as signed Editions. Bind an Edition to a node and everything under it uses it.
+    <a href="/ontologies/bindings">Bindings on a node {{ icon("arrow-right") }}</a></p>
+
+  <div class="grid2">
+    <div>
+      {% for o in ontologies %}<div class="panel">
+        <h2>{{ o.title or o.ontologyIri }}</h2>
+        <p class="muted small mono" style="margin:8px 16px 0">{{ o.ontologyIri }}</p>
+        <table>
+          <thead><tr><th>Edition</th><th>Published</th><th>By</th><th>SHA-256</th></tr></thead>
+          <tbody>{% for e in o.editions %}<tr>
+            <td><a href="/ontologies/edition?{{ {'versionIri': e.versionIri}|urlencode }}"><span class="ed">{{ e.version }}</span></a></td>
+            <td class="mono small nowrap">{{ (e.publishedAt or "")[:16]|replace("T", " ") }}</td>
+            <td class="small">{{ e.publishedBy or "" }}</td>
+            <td class="mono small">{% if e.sha256 %}{{ (e.sha256.owl or e.sha256.linkml or "")[:12] }}{% endif %}</td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>{% else %}<div class="panel"><p class="empty">No ontology has been published yet.</p></div>{% endfor %}
+    </div>
+    <div>
+      {% if can_publish %}<form class="panel form" method="post" action="/ontologies/publish" enctype="multipart/form-data">
+        <h2>{{ icon("dock") }} Publish an Edition</h2>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>bundle.json<input class="field" type="file" name="file" accept=".json,application/json" required></label>
+        <button class="btn-pill btn-accent" type="submit">{{ icon("dock") }} Publish</button>
+        <p class="muted small">Up to {{ max_mb }} MiB. The server checks it, signs it and keeps it. An Edition never changes.</p>
+      </form>{% else %}<div class="panel"><p class="muted">Publishing needs the ontology.publish power.</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

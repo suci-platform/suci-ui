@@ -1,0 +1,29 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Check the change · Ontologies · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("spark") }} {% if action == "BIND" %}Bind{% else %}Unbind{% endif %}: check the change</h1>
+  <p class="lead">Nothing has changed yet. This is what the server says would happen.</p>
+  <div class="facts">
+    <div><small>Node</small><span class="cn">{{ p.at or at }}</span></div>
+    <div><small>Ontology</small><span class="mono small">{{ p.ontologyIri }}</span></div>
+    {% if action == "BIND" %}<div><small>New Edition</small><span class="mono small">{{ p.versionIri }}</span></div>{% endif %}
+    <div><small>Replaces</small><span class="mono small">{{ p.replaces or "nothing" }}</span></div>
+  </div>
+  <div class="panel"><h2>What would change below</h2><table><tbody>
+    <tr><td>Nodes</td><td class="mono">{{ p.nodesAffected }}</td></tr>
+    <tr><td>Volumes</td><td class="mono">{{ p.volumesAffected }}</td></tr>
+    <tr><td>Editions</td><td class="mono">{{ p.editionsAffected }}</td></tr>
+  </tbody></table></div>
+  <div class="panel"><h2>Keep their own binding · {{ (p.shadowedBelow or [])|length }}</h2>
+    {% if p.shadowedBelow %}<ul class="plain">{% for cn in p.shadowedBelow %}<li class="cn small" style="padding:4px 16px">{{ cn }}</li>{% endfor %}</ul>
+    {% else %}<p class="empty">No node below has its own binding for this ontology.</p>{% endif %}</div>
+  <form method="post" action="/ontologies/bindings/confirm" style="margin-top:18px;display:flex;gap:10px">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="at" value="{{ at }}"><input type="hidden" name="action" value="{{ action }}">
+    <input type="hidden" name="ontologyIri" value="{{ ontologyIri }}"><input type="hidden" name="versionIri" value="{{ versionIri }}">
+    <button class="btn-pill btn-accent" type="submit">Confirm</button>
+    <a class="btn-pill btn-ghost" href="/ontologies/bindings?{{ {'at': at}|urlencode }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

@@ -21,6 +21,14 @@
 - The development administrator is `suci-dev-admin` / `suci-dev-admin123`.
 - **Container image** (`Dockerfile`): `python:3.13-slim`, dependencies from `uv.lock`; settings from `--settings` or `SUCI_*`.
 - The top bar says "1 server", not "1 servers".
+- **Graph > Ontologies** (`app/routes/ontologies_routes.py`, Sprint 7), drawn from Sūci Server's answers:
+  - the list of ontologies and their Editions, newest first; **Publish** (upload `bundle.json`, up to 8 MiB) only where the server says
+    `you.publish`, and the server's own sentence on a 400, 409 or 413;
+  - an **Edition** page: metadata, SHA-256s, signature algorithms and whether they verified, and the OWL and SHACL Turtle in a
+    scrollable block (escaped, no highlighting);
+  - **bindings on a node**: pick the node through the Stacks browse, see direct, inherited (with where from) and effective bindings;
+    **Bind** and **Unbind** appear only with `you.bind`, and each shows the server's impact preview first (what it replaces, how many
+    nodes, Volumes and Editions change, which nodes below keep their own binding) before Confirm.
 - **Admin > Directory, Roles and Audit log** (`app/routes/admin_routes.py`), drawn from Sūci Server's answers:
   - **Directory**: walk the hierarchy by Call Number; each node shows its editions, the latest one's window now (live, scheduled,
     expired but kept), protection and classification, and never what a document says.

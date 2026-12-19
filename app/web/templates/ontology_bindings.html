@@ -1,0 +1,52 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Bindings · Ontologies · Sūci{% endblock %}
+{% macro rows(list, with_from, unbind) %}{% if list %}<table>
+  <thead><tr><th>Ontology</th><th>Edition</th>{% if with_from %}<th>From</th>{% endif %}<th>Valid</th><th>Bound by</th>{% if unbind %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for b in list %}<tr>
+    <td class="mono small">{{ b.ontologyIri }}</td>
+    <td><a href="/ontologies/edition?{{ {'versionIri': b.versionIri}|urlencode }}" class="mono small">{{ b.versionIri }}</a></td>
+    {% if with_from %}<td class="cn small">{{ b.from or "" }}</td>{% endif %}
+    <td class="small">{% if b.validFrom %}from {{ b.validFrom[:10] }}{% endif %}{% if b.validTo %} until {{ b.validTo[:10] }}{% endif %}</td>
+    <td class="small">{{ b.boundBy or "" }} <span class="muted mono">{{ (b.boundAt or "")[:10] }}</span></td>
+    {% if unbind %}<td><form method="post" action="/ontologies/bindings/preview"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="at" value="{{ at }}"><input type="hidden" name="action" value="UNBIND"><input type="hidden" name="ontologyIri" value="{{ b.ontologyIri }}">
+      <button class="btn-pill btn-ghost btn-sm" type="submit">Unbind</button></form></td>{% endif %}
+  </tr>{% endfor %}</tbody></table>{% else %}<p class="empty">None.</p>{% endif %}{% endmacro %}
+{% block content %}
+<div class="page">
+  {% with base="/ontologies/bindings", key="under" %}{% include "_crumbs.html" %}{% endwith %}
+  <h1>{{ icon("spark") }} Bindings on a node</h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <p class="lead">A binding applies to the node and everything under it. A node's own binding for an ontology beats one from above.
+    <a href="/ontologies">{{ icon("arrow-left") }} Ontologies</a></p>
+
+  {% if model %}
+  <div class="facts"><div><small>Node</small><span class="cn">{{ model.callNumber or at }}</span></div></div>
+  <div class="panel"><h2>Effective here</h2>{{ rows(model.effective, true, false) }}</div>
+  <div class="panel"><h2>Bound directly on this node</h2>{{ rows(model.direct, false, model.you and model.you.bind) }}</div>
+  <div class="panel"><h2>Inherited from above</h2>{{ rows(model.inherited, true, false) }}</div>
+  {% if model.you and model.you.bind %}<form class="panel form form-row" method="post" action="/ontologies/bindings/preview">
+    <h2>Bind an Edition here</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="at" value="{{ at }}"><input type="hidden" name="action" value="BIND">
+    <label>Ontology and Edition<select class="field" name="versionIri" required>{% for o in options %}<optgroup label="{{ o.title or o.ontologyIri }}">{% for e in o.editions %}<option value="{{ e.versionIri }}">{{ e.version }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+    <button class="btn-pill btn-accent" type="submit">See what changes</button>
+    <p class="muted small">Nothing changes yet: you see the effect first and then confirm.</p>
+  </form>{% else %}<div class="panel"><p class="muted">Binding here needs the ontology.publish power at this node.</p></div>{% endif %}
+  {% endif %}
+
+  <div class="panel">
+    <h2>{% if model %}Choose another node{% else %}Choose a node{% endif %}</h2>
+    {% if children %}<table>
+      <thead><tr><th>Name</th><th>Type</th><th></th></tr></thead>
+      <tbody>{% for n in children %}<tr>
+        <td><a href="/ontologies/bindings?{{ {'under': n.callNumber}|urlencode }}"><b>{{ n.name }}</b></a><div class="cn small">{{ n.callNumber }}</div></td>
+        <td><span class="badge b-{{ n.type|lower }}">{{ n.type|title }}</span></td>
+        <td><a class="btn-pill btn-ghost btn-sm" href="/ontologies/bindings?{{ {'at': n.callNumber, 'under': under or ''}|urlencode }}">Show bindings</a></td>
+      </tr>{% endfor %}</tbody></table>
+    {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="/ontologies/bindings?{{ {'under': under or '', 'after': more}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
+    {% else %}<p class="empty">Nothing {% if under %}under here{% else %}to show{% endif %} that you can see.</p>{% endif %}
+    {% if under %}<p style="padding:0 16px 12px"><a class="btn-pill btn-ghost btn-sm" href="/ontologies/bindings?{{ {'at': under, 'under': under}|urlencode }}">Show bindings on {{ crumbs[-1].label }}</a></p>{% endif %}
+  </div>
+</div>
+{% endblock %}

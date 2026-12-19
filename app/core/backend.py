@@ -127,6 +127,32 @@ class BackendClient:
     def editions(self, ident, volume: str) -> list:
         return self._get("/editions", ident, params={"volume": volume}) or []
 
+    # -------------------------------------------------------------------------------------------------------------------- ontologies
+    def ontologies(self, ident) -> dict:
+        """Ontologies with their Editions, newest first, and what this person may do: {ontologies, you:{publish}}."""
+        return self._get("/ontologies", ident)
+
+    def publish_ontology(self, ident, bundle: bytes) -> dict:
+        """Publishes a bundle.json as an ontology Edition (201, or 200 when the same bytes were published before)."""
+        return self._send("POST", "/ontologies", ident, content=bundle, headers_extra={"Content-Type": "application/json"})
+
+    def ontology_edition(self, ident, version_iri: str) -> dict:
+        return self._get("/ontologies/edition", ident, params={"versionIri": version_iri})
+
+    def node_ontologies(self, ident, at: str) -> dict:
+        """A node's direct, inherited and effective bindings, and whether this person may bind here."""
+        return self._get("/stacks/ontologies", ident, params={"at": at})
+
+    def preview_binding(self, ident, at: str, ontology_iri: str, version_iri: str | None, action: str) -> dict:
+        body = {"at": at, "ontologyIri": ontology_iri, "action": action, **({"versionIri": version_iri} if version_iri else {})}
+        return self._send("POST", "/stacks/ontologies/preview", ident, json=body)
+
+    def bind_ontology(self, ident, at: str, ontology_iri: str, version_iri: str) -> dict:
+        return self._send("PUT", "/stacks/ontologies", ident, json={"at": at, "ontologyIri": ontology_iri, "versionIri": version_iri})
+
+    def unbind_ontology(self, ident, at: str, ontology_iri: str) -> None:
+        self._send("DELETE", "/stacks/ontologies", ident, params={"at": at, "ontologyIri": ontology_iri})
+
     # ------------------------------------------------------------------------------------------------------------------------- dock
     def acquisitions(self, ident, volume: str | None = None, limit: int = 50) -> list:
         """Mine, newest first; or a Volume's (for those who write there)."""

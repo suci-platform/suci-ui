@@ -1,0 +1,24 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}{{ e.title or e.versionIri }} · Ontologies · Sūci{% endblock %}
+{% macro turtle(title, text) %}<div class="panel"><h2>{{ title }}</h2>
+  <pre class="turtle mono small" tabindex="0" style="margin:0;padding:12px 16px;max-height:420px;overflow:auto;white-space:pre">{{ text or "" }}</pre></div>{% endmacro %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/ontologies">Ontologies</a><span aria-hidden="true">›</span><b aria-current="page">{{ e.version }}</b></nav>
+  <h1>{{ icon("spark") }} {{ e.title or e.ontologyIri }} <span class="ed">{{ e.version }}</span></h1>
+  <div class="facts">
+    <div><small>Ontology</small><span class="mono small">{{ e.ontologyIri }}</span></div>
+    <div><small>Edition</small><span class="mono small">{{ e.versionIri }}</span></div>
+    <div><small>Published</small><span class="mono small">{{ (e.publishedAt or "")[:16]|replace("T", " ") }}</span> by {{ e.publishedBy or "" }}</div>
+    <div><small>Signature</small><span>{% for a in sig.algorithms or [] %}<span class="chip">{{ a }}</span> {% endfor %}
+      {% if sig.verified %}<b>verified</b>{% else %}<b>not verified</b>{% endif %}</span></div>
+  </div>
+  {% if e.sha256 %}<div class="panel"><h2>SHA-256</h2><table><tbody>
+    {% for k, v in e.sha256.items() %}<tr><td>{{ k }}</td><td class="mono small">{{ v }}</td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+  {{ turtle("OWL (Turtle)", e.owl) }}
+  {{ turtle("SHACL (Turtle)", e.shacl) }}
+  <p><a class="btn-pill btn-ghost btn-sm" href="/ontologies">{{ icon("arrow-left") }} Ontologies</a></p>
+</div>
+{% endblock %}
