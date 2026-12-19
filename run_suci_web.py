@@ -9,7 +9,10 @@ console.* keys of the settings files, the environment, then the arguments (core/
 """
 import json
 import os
+import shutil
 import sys
+import tempfile
+from pathlib import Path
 
 from app.core import settings_ini
 from app.core.config import load_settings
@@ -18,7 +21,22 @@ DEV_TOKEN_SECRET = "dev-only-token-secret-0123456789abcdef"
 DEV_SESSION_SECRET = "dev-only-session-secret-0123456789abcdef"
 
 
+def own_temp_folder() -> Path:
+    """The console's temporary files (uploads over 1 MB are spooled to disk) stay in its own folder, never in the system's /tmp:
+    SUCI_TEMP_DIR, or tmp/ beside this file. Our own tmp/ is emptied at start (what a killed run left); a folder named by the
+    operator may be shared and is never emptied."""
+    named = os.environ.get("SUCI_TEMP_DIR", "").strip()
+    tmp = Path(named) if named else Path(__file__).resolve().parent / "tmp"
+    if not named and tmp.is_dir():
+        shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    os.environ["TMPDIR"] = str(tmp)
+    tempfile.tempdir = str(tmp)
+    return tmp
+
+
 def main(argv: list[str]) -> None:
+    print(f"temp folder {own_temp_folder()}")
     dev = "--dev" in argv
     argv = [a for a in argv if a != "--dev"]
     if dev:
