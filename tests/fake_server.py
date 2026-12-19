@@ -18,7 +18,7 @@ SECRET = "test-token-secret-0123456789abcdef-xyz"
 PROFILES = {
     "priya": {"username": "priya", "displayName": "Priya Raman", "kind": "USER", "roles": ["reader"], "powers": ["content.read"],
               "admin": False, "mustChangePassword": False},
-    "root": {"username": "root", "displayName": "Platform Admin", "kind": "USER", "roles": ["library-admin"],
+    "root": {"username": "root", "displayName": "Platform Admin", "kind": "USER", "roles": ["admin"],
              "powers": ["acl.manage", "role.assign"], "admin": True, "mustChangePassword": False},
 }
 PASSWORDS = {"priya": "priya-long-password", "root": "root-long-password!"}
