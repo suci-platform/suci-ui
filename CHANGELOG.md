@@ -12,6 +12,10 @@
   (`auth_routes.py`, `home_routes.py`, `common.py`), `run_suci_web.py` (development run, port 19480).
 - Settings from the environment: `SUCI_SERVERS`, `SUCI_TOKEN_SECRET` (the server's `suci.auth.token-secret`),
   `SUCI_SESSION_SECRET`, `SUCI_CONSOLE_AUTH`, `SUCI_SECURE_COOKIE`, `SUCI_CONSOLE_ZONE`, `SUCI_PROFILE`.
+- **Sign in with your organisation** (Entra ID, Okta, Ping): the button shows when Sūci Server offers it (`/login/oidc`, then the
+  provider, then `/login/oidc/callback`). The server checks everything; the console keeps the state in a signed cookie so only the
+  browser that started a sign-in can finish it, and never sends anyone to another site afterwards.
+- The development administrator is `suci-dev-admin` / `suci-dev-admin123`.
 - **Container image** (`Dockerfile`): `python:3.13-slim`, dependencies from `uv.lock`; settings from `--settings` or `SUCI_*`.
 - The top bar says "1 server", not "1 servers".
 - **Admin > Directory, Roles and Audit log** (`app/routes/admin_routes.py`), drawn from Sūci Server's answers:

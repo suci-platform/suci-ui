@@ -41,6 +41,9 @@ class FakeSuciServer:
         self.calls: list[str] = []
         self.console_rows: dict[str, str] = {}
         self.granted: list[dict] = []
+        self.oidc = True
+        self.oidc_states: dict[str, str] = {}
+        self.oidc_started = 0
         self.ended: list[str] = []
         self.requests: list[dict] = [{"changeId": "c-7", "principal": "nina", "role": "reader", "scope": "ou=Risk,o=Bank", "proposedBy": "nina",
                                       "proposedAt": "2027-03-01T00:00:00Z", "reason": "to read the Risk policies"}]
@@ -84,6 +87,22 @@ class FakeSuciServer:
         if path == "/api/v1/console/settings":
             return httpx.Response(200, json=self.console_rows, headers=hdr) if service else refuse(403, "SUC-1003", "service only")
         if path.startswith("/api/v1/auth") and not service:
+            return refuse(403, "SUC-1003", "only the console's service identity may do this")
+        if path == "/api/v1/auth/methods":
+            return httpx.Response(200, json={"password": True, "oidc": {"label": "Test Entra ID"} if self.oidc else None}, headers=hdr)
+        if path == "/api/v1/auth/oidc/start":
+            self.oidc_started += 1
+            state = f"st-{self.oidc_started}"
+            self.oidc_states[state] = body.get("returnTo", "/home")
+            return httpx.Response(200, json={"authorizeUrl": f"https://idp.example/authorize?state={state}", "state": state}, headers=hdr)
+        if path == "/api/v1/auth/oidc/finish":
+            back = self.oidc_states.pop(body.get("state"), None)
+            if back is None:
+                return refuse(401, "SUC-1001", "this sign-in has expired or was already used: start again")
+            if body.get("code") == "stranger":
+                return refuse(403, "SUC-1003", "you are not known to Sūci yet: ask an administrator to add you (your provider id: x-9)")
+            return httpx.Response(200, json={"user": PROFILES["priya"], "returnTo": back}, headers=hdr)
+        if False:
             return refuse(403, "SUC-1003", "only the console's service identity may do this")
         if path == "/api/v1/auth/login":
             if PASSWORDS.get(body.get("username")) != body.get("password"):

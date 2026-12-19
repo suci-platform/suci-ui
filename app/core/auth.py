@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass, field
 
 COOKIE = "suci_session"
-DEV_USER = "suchi-dev-admin"
+DEV_USER = "suci-dev-admin"
 _UNREACHABLE = object()
 
 
@@ -93,6 +93,13 @@ class Auth:
 
     def csrf_ok(self, who: Identity, token: str | None) -> bool:
         return bool(token) and hmac.compare_digest(token, self.csrf(who))
+
+    def oidc_cookie(self, state: str) -> str:
+        """Ties a provider sign-in to the browser that started it (login CSRF): the state, signed."""
+        return self._sign("oidc:" + state)
+
+    def oidc_cookie_ok(self, cookie: str | None, state: str) -> bool:
+        return bool(cookie) and hmac.compare_digest(cookie, self.oidc_cookie(state))
 
     def cookie_for(self, session: dict) -> str:
         """A signed cookie value naming the server's session for a user it has just verified."""

@@ -48,6 +48,18 @@ class BackendClient:
     def login(self, username: str, password: str, service) -> dict:
         return self._send("POST", "/auth/login", service, json={"username": username, "password": password})
 
+    def auth_methods(self, service) -> dict:
+        """How people may sign in here: {password: true, oidc: {label} | None}."""
+        return self._get("/auth/methods", service) or {}
+
+    def oidc_start(self, return_to: str, service) -> dict:
+        """Where to send the person to sign in with the provider: {authorizeUrl, state}. The server keeps the nonce and PKCE verifier."""
+        return self._send("POST", "/auth/oidc/start", service, json={"returnTo": return_to})
+
+    def oidc_finish(self, state: str, code: str, service) -> dict:
+        """The server exchanges the code and checks the ID token: {user, returnTo}."""
+        return self._send("POST", "/auth/oidc/finish", service, json={"state": state, "code": code})
+
     def open_session(self, username: str, seconds: int, service) -> dict:
         """Opens a sign-in session on the server for a user it has just verified: {id, expiresAt, user, admin}."""
         return self._send("POST", "/auth/sessions", service, json={"username": username, "seconds": seconds})
