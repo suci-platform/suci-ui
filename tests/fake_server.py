@@ -124,6 +124,7 @@ class FakeSuciServer:
     def _init_graph(self):
         ex = self.EX
         self.graph_calls: list[dict] = []
+        self.explore_calls: list[tuple] = []
         self.graph_rows = [{"s": {"type": "uri", "value": f"{ex}n{i}"}, "label": {"type": "literal", "value": f"Node {i}", "xml:lang": "en"}} for i in range(1, 6)]
         self.graph_rows[0]["label"] = {"type": "literal", "value": "<script>alert(1)</script>"}
         self.graph_rows[1]["label"] = {"type": "literal", "value": "42", "datatype": "http://www.w3.org/2001/XMLSchema#integer"}
@@ -131,6 +132,32 @@ class FakeSuciServer:
                            {"dir": "out", "predicate": f"{ex}note", "other": {"type": "literal", "value": "<b>hi</b>"}, "graph": "urn:kg:editions/1"},
                            {"dir": "in", "predicate": f"{ex}cites", "other": {"type": "uri", "value": f"{ex}n3"}, "graph": "urn:kg:editions/2"}]
         self.kgs_db = [{"slug": "risk", "iri": "urn:kg:domain/risk", "displayName": "Risk domain", "node": "ou=Risk,o=Bank", "routes": ["https://onto.example/risk"]}]
+
+    def explorer(self, req, path, ok, refuse):
+        """The explorer's two answers. A node outside the example namespace is a hidden one and a missing one alike: the one 404 sentence."""
+        q = dict(req.url.params)
+        self.explore_calls.append((path, q))
+        iri = q.get("iri", "")
+        if not iri.startswith(self.EX):
+            return refuse(404, "SUC-1004", f"there is no node {iri}")
+        if path.endswith("/neighbourhood"):
+            if not 1 <= int(q.get("hops", 1)) <= 3 or not 1 <= int(q.get("limit", 500)) <= 2000:
+                return refuse(400, "SUC-1000", "hops is between 1 and 3.")
+            if iri.endswith("crowd"):
+                return ok({"root": iri, "nodes": [{"iri": iri, "label": "Crowd <hub>", "types": [f"{self.EX}Hub"], "degreeInScope": 250}], "edges": [],
+                           "groups": [{"groupId": "t:" + "QQ", "parent": iri, "type": f"{self.EX}Leaf", "count": 250}], "truncated": False, "next": None})
+            return ok({"root": iri, "nodes": [{"iri": iri, "label": "Root <b>", "types": [f"{self.EX}Thing"], "degreeInScope": 2},
+                                              {"iri": f"{self.EX}n2", "label": None, "types": [], "degreeInScope": 1},
+                                              {"iri": f"{self.EX}n3", "label": "Three", "types": [f"{self.EX}Thing"], "degreeInScope": 1}],
+                       "edges": [{"source": iri, "predicate": f"{self.EX}cites", "target": f"{self.EX}n2"}, {"source": f"{self.EX}n3", "predicate": f"{self.EX}cites", "target": iri}],
+                       "groups": [], "truncated": q.get("limit") == "2", "next": None})
+        if q.get("group") != "t:QQ":
+            return refuse(404, "SUC-1004", f"there is no group {q.get('group')} under {iri}")
+        cur = int(q.get("cursor", "o:0")[2:])
+        lim = int(q.get("limit", 200))
+        nodes = [{"iri": f"{self.EX}leaf{i}", "label": None, "types": [f"{self.EX}Leaf"], "degreeInScope": 1} for i in range(cur, min(250, cur + lim))]
+        return ok({"root": iri, "groupId": "t:QQ", "count": 250, "nodes": nodes, "edges": [{"source": iri, "predicate": f"{self.EX}has", "target": n["iri"]} for n in nodes],
+                   "truncated": False, "next": f"o:{cur + lim}" if cur + lim < 250 else None})
 
     def graph(self, req, method, path, user, body, refuse, hdr):
         ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
@@ -145,6 +172,8 @@ class FakeSuciServer:
             more = cur + 2 < len(self.node_edges)
             return ok({"node": {"iri": iri, "labels": ["Node <1>"], "types": [f"{self.EX}Thing"]}, "edges": page_, "next": str(cur + 2) if more else None,
                        "truncated": False})
+        if path in ("/api/v1/graph/neighbourhood", "/api/v1/graph/expand"):
+            return self.explorer(req, path, ok, refuse)
         if path != "/api/v1/graph/query" or method != "POST":
             return refuse(404, "SUC-1004", "no such endpoint")
         self.graph_calls.append(body)

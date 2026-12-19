@@ -1,0 +1,16 @@
+Sūci UI: third-party software shipped with the console
+
+The console is proprietary (see LICENSE). The files below are vendored, unmodified, under static/vendor/, each with the licence file from its
+own package. The WebGL explorer uses them; nothing is loaded from a network at run time.
+
+sigma 3.0.3 (MIT)
+    Copyright (C) 2013-2025, Alexis Jacomy, Guillaume Plique, Benoît Simard. https://www.sigmajs.org
+    app/web/static/vendor/sigma/sigma.min.js; licence: vendor/sigma/LICENSE.txt
+
+graphology 0.26.0 (MIT)
+    Copyright (c) 2016-2021 Guillaume Plique (Yomguithereal). https://graphology.github.io
+    app/web/static/vendor/graphology/graphology.umd.min.js (its source-map comment removed); licence: vendor/graphology/LICENSE.txt
+
+graphology-layout-forceatlas2 0.10.1 (MIT)
+    Copyright (c) 2016-2021 Guillaume Plique (Yomguithereal).
+    app/web/static/vendor/forceatlas2/webworker.js (the package's web worker body); licence: vendor/forceatlas2/LICENSE.txt

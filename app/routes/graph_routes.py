@@ -3,18 +3,19 @@
 why it refused; the console posts the form (with a session-bound token) and draws the W3C SPARQL JSON results it gets back. Every value is
 escaped; IRIs link to the node page. The server's one-sentence errors are shown as they are, and no timing is ever shown.
 
-Pages: the query form with results (`/graph`), one node with its edges (`/graph/node`), and the knowledge graphs in scope (`/graph/kgs`).
+Pages: the query form with results (`/graph`), one node with its edges (`/graph/node`), the knowledge graphs in scope (`/graph/kgs`) and the WebGL
+explorer (`/graph/explore`; its two JSON feeds pass the server's neighbourhood and expand answers on as they are: the browser only draws them).
 """
 from __future__ import annotations
 
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.core.backend import BackendError
 from app.routes.admin_routes import _gate, _refused, crumbs
-from app.routes.common import page
+from app.routes.common import ident, page
 
 router = APIRouter(prefix="/graph")
 
@@ -106,3 +107,39 @@ def kgs(request: Request):
     except BackendError as e:
         return _refused(request, who, e, "Knowledge graphs")
     return page(request, "graph_kgs.html", who, kgs=(data or {}).get("kgs", []), truncated=bool((data or {}).get("truncated")))
+
+
+# ------------------------------------------------------------------------------------------------------------------------- explorer
+EXPLORE_HOPS = ("1", "2", "3")
+
+
+def _feed(request: Request, call, allowed: tuple[str, ...]):
+    """The explorer's JSON feed: only the named query parameters go to the server, its answer comes back unchanged, and a refusal is its one
+    sentence in {detail}. Signed out is a plain 401 (a script cannot follow the sign-in page)."""
+    who = ident(request)
+    headers = {"Cache-Control": "no-store"}
+    if not who:
+        return JSONResponse({"detail": "Sign in to explore the graph."}, status_code=401, headers=headers)
+    params = {k: v for k, v in request.query_params.items() if k in allowed and v}
+    try:
+        return JSONResponse(call(who, params), headers=headers)
+    except BackendError as e:
+        return JSONResponse({"detail": _words(e), "code": e.code}, status_code=_status(e), headers=headers)
+
+
+@router.get("/explore", response_class=HTMLResponse)
+def explore(request: Request, iri: str = "", hops: str = "1", limit: str = "500"):
+    who, go = _gate(request, "/graph/explore" + ("?" + urlencode({"iri": iri, "hops": hops, "limit": limit}) if iri else ""))
+    if go:
+        return go
+    return page(request, "explorer.html", who, form={"iri": iri.strip(), "hops": hops if hops in EXPLORE_HOPS else "1", "limit": limit})
+
+
+@router.get("/explore/data")
+def explore_data(request: Request):
+    return _feed(request, request.app.state.backend.graph_neighbourhood, ("iri", "hops", "limit", "under"))
+
+
+@router.get("/explore/expand")
+def explore_expand(request: Request):
+    return _feed(request, request.app.state.backend.graph_expand, ("iri", "group", "cursor", "limit", "under"))

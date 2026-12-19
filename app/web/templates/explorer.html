@@ -1,0 +1,39 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. The WebGL explorer: the page is the frame; the neighbourhood is fetched by the script from this console's own feed and only drawn. #}
+{% extends "base.html" %}
+{% block title %}Explore · Graph · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/graph">Graph</a><span aria-hidden="true">›</span><b aria-current="page">Explore</b></nav>
+  <h1>{{ icon("graph") }} Explore</h1>
+  <p class="lead">A node and what lies around it, drawn as a graph. You see only what you may read. In a crowded picture the leaves of a node are grouped by type: click a group to open it.</p>
+  <form class="toolbar" method="get" action="/graph/explore">
+    <label>Node (IRI)<input class="field mono" name="iri" value="{{ form.iri }}" placeholder="https://example.org/thing" required style="min-width:320px"></label>
+    <label>Hops<select class="field" name="hops">{% for h in ("1", "2", "3") %}<option value="{{ h }}"{% if form.hops == h %} selected{% endif %}>{{ h }}</option>{% endfor %}</select></label>
+    <label>Most nodes<input class="field" name="limit" type="number" min="1" max="2000" value="{{ form.limit }}"></label>
+    <button class="btn-pill btn-accent" type="submit">Explore</button>
+  </form>
+  {% if form.iri %}
+  <div class="panel explorer-panel"><h2>Neighbourhood</h2>
+    <p class="muted small explorer-status" id="explorer-status" role="status" aria-live="polite">Loading…</p>
+    <div class="explorer-wrap">
+      <div id="explorer" class="explorer-canvas" role="img" aria-label="Graph of the node and its neighbours; the same nodes are listed below"
+           data-iri="{{ form.iri }}" data-hops="{{ form.hops }}" data-limit="{{ form.limit }}"
+           data-feed="/graph/explore/data" data-expand="/graph/explore/expand" data-node="/graph/node" data-worker="/static/js/suci_explorer_layout.worker.js"></div>
+      <aside class="explorer-side" id="explorer-side" aria-live="polite"><p class="muted small">Click a node to see it here.</p></aside>
+    </div>
+    <div class="explorer-bar">
+      <button class="btn-pill btn-ghost btn-sm" type="button" id="explorer-layout">Pause layout</button>
+      <button class="btn-pill btn-ghost btn-sm" type="button" id="explorer-fit">Fit to view</button>
+      <span class="muted small" id="explorer-count"></span>
+    </div>
+    <noscript><p class="notice">The picture needs JavaScript; <a href="/graph/node?{{ {'iri': form.iri}|urlencode }}">the node page</a> lists the same edges as a table.</p></noscript>
+    <details class="explorer-list"><summary>The nodes as a list</summary><table><thead><tr><th>Label</th><th>IRI</th><th>Types</th><th>Edges</th></tr></thead><tbody id="explorer-rows"></tbody></table></details>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if form.iri %}
+<script src="/static/vendor/graphology/graphology.umd.min.js"></script>
+<script src="/static/vendor/sigma/sigma.min.js"></script>
+<script src="/static/js/suci_explorer.js"></script>
+{% endif %}{% endblock %}

@@ -22,6 +22,6 @@
     {% else %}<p class="empty">No edges that you can see.</p>{% endif %}
     {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="/graph/node?{{ {'iri': iri, 'cursor': more}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
   </div>
-  <p><a class="btn-pill btn-ghost btn-sm" href="/graph">{{ icon("arrow-left") }} Graph</a></p>
+  <p><a class="btn-pill btn-accent btn-sm" href="/graph/explore?{{ {'iri': iri}|urlencode }}">Explore as a graph</a> <a class="btn-pill btn-ghost btn-sm" href="/graph">{{ icon("arrow-left") }} Graph</a></p>
 </div>
 {% endblock %}

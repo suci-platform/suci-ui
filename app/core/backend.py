@@ -178,6 +178,14 @@ class BackendClient:
     def graph_kgs(self, ident) -> dict:
         return self._get("/graph/kgs", ident)
 
+    def graph_neighbourhood(self, ident, params: dict) -> dict:
+        """The explorer's picture: {root, nodes, edges, groups, truncated, next}. Every count in it is already in the person's scope."""
+        return self._get("/graph/neighbourhood", ident, params=params)
+
+    def graph_expand(self, ident, params: dict) -> dict:
+        """One group of a node's leaves, a page at a time: {nodes, edges, count, truncated, next}."""
+        return self._get("/graph/expand", ident, params=params)
+
     # --------------------------------------------------------------------------------------------------------------------- approvals
     def changes(self, ident, state: str | None = None, mine: bool = False) -> dict:
         params = {**({"state": state} if state else {}), **({"mine": "true"} if mine else {})}
