@@ -12,6 +12,14 @@
   (`auth_routes.py`, `home_routes.py`, `common.py`), `run_suci_web.py` (development run, port 19480).
 - Settings from the environment: `SUCI_SERVERS`, `SUCI_TOKEN_SECRET` (the server's `suci.auth.token-secret`),
   `SUCI_SESSION_SECRET`, `SUCI_CONSOLE_AUTH`, `SUCI_SECURE_COOKIE`, `SUCI_CONSOLE_ZONE`, `SUCI_PROFILE`.
+- **Admin > Directory, Roles and Audit log** (`app/routes/admin_routes.py`), drawn from Sūci Server's answers:
+  - **Directory**: walk the hierarchy by Call Number; each node shows its editions, the latest one's window now (live, scheduled,
+    expired but kept), protection and classification, and never what a document says.
+  - **Roles**: one screen answers who holds what at a node and why: held here, inherited from above (and from where), held further down.
+    Grant a role (node roles where you hold role.assign; platform roles only with role.manage over the installation), end one, and approve
+    requests waiting for a second person (hidden for their proposer and their receiver). Each role's permissions are shown.
+  - **Audit log**: everything, or only the privileged reads (content reached through system-admin), flagged.
+  - Every form carries a token bound to the session (`Auth.csrf`); a form without it is refused.
 - **Settings managed as drishti-console's** (`config/application.yaml`, `app/core/config.py`, `app/core/settings_ini.py`): application.yaml
   < `application.local.yaml` (git-ignored) < **Admin override rows** (the server's `console.*` rows, read at start) < the `console.*` keys
   of the server's settings files (`--settings /abs/base.ini,/abs/secrets.ini`) and the shared `suci.profile` < environment

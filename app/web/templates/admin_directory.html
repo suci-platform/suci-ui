@@ -1,0 +1,35 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Directory · Admin · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  {% with base="/admin/directory", key="under" %}{% include "_crumbs.html" %}{% endwith %}
+  <h1>{{ here.name if here else "Directory" }}</h1>
+  <p class="lead">What each node holds, so you can run it: editions, their windows, protection and classification.
+    <span class="pill pill-lock">{{ icon("lock") }} Never what a document says</span></p>
+  {% if here %}<div class="facts">
+    <div><small>Call Number</small><span class="cn">{{ here.callNumber }}</span></div>
+    <div><small>Type</small><span class="badge b-{{ here.type|lower }}">{{ here.type|title }}</span></div>
+    <div><small>Directly under it</small><b>{{ here.children }}</b></div>
+    {% if here.type == "VOLUME" %}<div><small>Editions</small><b>{{ here.editions }}</b>{% if here.latestVersion %} <span class="ed">@{{ here.latestVersion }}</span>{% endif %}</div>
+    <div><small>Now</small><span class="badge b-{{ here.state }}">{{ here.window }}</span></div>{% endif %}
+    <div class="facts-go"><a class="btn-pill btn-ghost btn-sm" href="/admin/roles?{{ {'at': here.callNumber}|urlencode }}">{{ icon("key") }} Who holds roles here</a></div>
+  </div>{% endif %}
+  <div class="panel">
+    <h2>{% if here %}Under {{ here.name }}{% else %}Libraries you manage{% endif %} · {{ rows|length }}</h2>
+    {% if rows %}<table>
+      <thead><tr><th>Name</th><th>Type</th><th>Under it</th><th>Latest edition</th><th>Now</th><th>Protection</th><th>Classification</th><th></th></tr></thead>
+      <tbody>{% for n in rows %}<tr>
+        <td><a href="/admin/directory?{{ {'under': n.callNumber}|urlencode }}"><b>{{ n.name }}</b></a><div class="cn small">{{ n.callNumber }}</div></td>
+        <td><span class="badge b-{{ n.type|lower }}">{{ n.type|title }}</span></td>
+        <td class="mono">{{ n.children if n.type != "VOLUME" else "—" }}</td>
+        <td>{% if n.latestVersion %}<span class="ed">@{{ n.latestVersion }}</span> <span class="muted small">of {{ n.editions }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if n.type == "VOLUME" %}<span class="badge b-{{ n.state }}">{{ n.window }}</span>{% endif %}</td>
+        <td>{% if n.protection == "ENVELOPE" %}<span title="Envelope encryption, its own data key">{{ icon("lock") }} encrypted</span>{% elif n.protection %}<span class="muted">plain</span>{% endif %}</td>
+        <td class="small">{{ n.classification or "" }}</td>
+        <td><a class="tool-btn" href="/admin/roles?{{ {'at': n.callNumber}|urlencode }}" title="Who holds roles at {{ n.name }}">{{ icon("key") }}</a></td>
+      </tr>{% endfor %}</tbody>
+    </table>{% else %}<p class="empty">{% if here %}Nothing under {{ here.name }} yet.{% else %}You manage no Library. An administrator role at a node shows it here.{% endif %}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

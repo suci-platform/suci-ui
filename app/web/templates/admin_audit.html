@@ -1,0 +1,25 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Audit log · Admin · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>Audit log</h1>
+  <p class="lead">Every sign-in, change and content read, newest first. Content reached through system-admin is <span class="badge b-priv">privileged</span> and listed on its own.</p>
+  <form class="filters" method="get" action="/admin/audit">
+    <label>Last <select class="field" name="days" onchange="this.form.submit()">{% for d in (1, 7, 30, 90, 365) %}<option value="{{ d }}"{% if d == days %} selected{% endif %}>{{ d }} day{{ "s" if d > 1 }}</option>{% endfor %}</select></label>
+    <a class="btn-pill btn-sm {{ 'btn-ghost' if privileged else 'btn-accent' }}" href="/admin/audit?days={{ days }}">Everything</a>
+    <a class="btn-pill btn-sm {{ 'btn-accent' if privileged else 'btn-ghost' }}" href="/admin/audit?days={{ days }}&privileged=true">{{ icon("shield") }} Privileged reads · {{ log.privilegedCount }}</a>
+  </form>
+  <div class="panel">
+    <h2>{{ "Privileged reads" if privileged else "Everything" }} · {{ log.lines|length }}</h2>
+    {% if log.lines %}<table>
+      <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>On</th><th>Outcome</th><th>Server</th></tr></thead>
+      <tbody>{% for l in log.lines %}<tr class="{{ 'row-priv' if l.privileged }}">
+        <td class="mono small nowrap">{{ (l.at or "")[:19]|replace("T", " ") }}</td><td><b>{{ l.principal }}</b></td>
+        <td class="mono small">{{ l.action }}{% if l.privileged %} <span class="badge b-priv">privileged</span>{% endif %}</td>
+        <td class="cn">{{ l.target or "" }}</td><td><span class="badge b-{{ l.outcome|lower }}">{{ l.outcome|lower }}</span></td><td class="mono small muted">{{ l.node }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>{% else %}<p class="empty">Nothing in these {{ days }} days.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

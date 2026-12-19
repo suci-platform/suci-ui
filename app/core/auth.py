@@ -87,6 +87,13 @@ class Auth:
     def _sign(self, payload: str) -> str:
         return _b64(hmac.new(self.session_secret.encode(), payload.encode(), hashlib.sha256).digest())
 
+    def csrf(self, who: Identity) -> str:
+        """A form token bound to the session (as the cookie, signed with the session secret): a page from elsewhere cannot forge it."""
+        return self._sign("csrf:" + (who.session or who.user))
+
+    def csrf_ok(self, who: Identity, token: str | None) -> bool:
+        return bool(token) and hmac.compare_digest(token, self.csrf(who))
+
     def cookie_for(self, session: dict) -> str:
         """A signed cookie value naming the server's session for a user it has just verified."""
         u = session["user"]

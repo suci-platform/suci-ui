@@ -40,6 +40,15 @@ class FakeSuciServer:
         self.up = True
         self.calls: list[str] = []
         self.console_rows: dict[str, str] = {}
+        self.granted: list[dict] = []
+        self.ended: list[str] = []
+        self.requests: list[dict] = [{"changeId": "c-7", "principal": "nina", "role": "reader", "scope": "ou=Risk,o=Bank", "proposedBy": "nina",
+                                      "proposedAt": "2027-03-01T00:00:00Z", "reason": "to read the Risk policies"}]
+        self.holders: list[dict] = [
+            {"assignmentId": "a-1", "principal": "ted", "displayName": "Ted", "role": "writer", "level": "NODE", "scope": "ou=Risk,o=Bank",
+             "relation": "HERE", "validFrom": "2027-01-01T00:00:00Z", "grantedBy": "root"},
+            {"assignmentId": "a-2", "principal": "root", "displayName": "Platform Admin", "role": "admin", "level": "NODE", "scope": "o=Bank",
+             "relation": "INHERITED", "validFrom": "2027-01-01T00:00:00Z", "grantedBy": "setup"}]
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -103,4 +112,47 @@ class FakeSuciServer:
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+        if path.startswith("/api/v1/admin/"):
+            return self.admin(req, method, path, claims["sub"], body, refuse, hdr)
+        return refuse(404, "SUC-1004", "no such endpoint")
+
+    # ------------------------------------------------------------------------------------------------------------------- admin
+    def admin(self, req, method, path, user, body, refuse, hdr):
+        """Only root administers here (admin at o=Bank); the four-eyes rule is the server's, as on the real one."""
+        if user != "root":
+            return refuse(403, "SUC-1003", "this needs role.assign over o=Bank")
+        q = dict(req.url.params)
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        if path == "/api/v1/admin/directory":
+            under = q.get("under", "o=Bank")
+            return ok([{"callNumber": under, "type": "WING" if under != "o=Bank" else "LIBRARY", "name": under.split(",")[0].split("=")[1], "children": 1,
+                        "editions": 0, "latestVersion": None},
+                       {"callNumber": "cn=Credit Policy," + under, "type": "VOLUME", "name": "Credit Policy", "children": 0, "editions": 3,
+                        "latestVersion": 3, "latestCommittedAt": "2027-02-01T00:00:00Z", "effectiveAt": "2099-01-01T00:00:00Z", "expiresAt": None,
+                        "protection": "ENVELOPE", "classification": "CONFIDENTIAL"}])
+        if path == "/api/v1/admin/roles" and method == "GET":
+            return ok({"at": q.get("at"), "holders": self.holders, "requests": self.requests,
+                       "roles": [{"id": "reader", "name": "Reader", "level": "NODE", "description": "Reads", "permissions": ["content.read"]},
+                                 {"id": "admin", "name": "Administrator", "level": "NODE", "description": "Manages", "permissions": ["role.assign"]},
+                                 {"id": "system-admin", "name": "System Administrator", "level": "PLATFORM", "description": "All", "permissions": ["*"]}],
+                       "you": {"user": user, "grantPlatform": False, "approve": True}})
+        if path == "/api/v1/admin/roles/assignments" and method == "POST":
+            self.granted.append(body)
+            if body["principal"] == user:
+                return ok({"changeId": "c-1", "state": "PROPOSED"}, 202)
+            if body["role"] == "system-admin":
+                return refuse(403, "SUC-1003", "this needs role.manage over the installation")
+            return ok({"assignmentId": "a-9", "state": "ASSIGNED"}, 201)
+        if path.endswith("/approve"):
+            return ok({"state": "APPLIED"})
+        if path.endswith("/end"):
+            self.ended.append(path.split("/")[-2])
+            return ok({"state": "ENDED"})
+        if path == "/api/v1/admin/audit":
+            lines = [{"at": "2027-03-01T10:00:00Z", "principal": "sys", "action": "content.read", "target": "cn=Board Minutes,o=Bank",
+                      "outcome": "ALLOWED", "privileged": True, "node": "suci-1"},
+                     {"at": "2027-03-01T09:00:00Z", "principal": "priya", "action": "content.read", "target": "cn=Credit Policy,o=Bank",
+                      "outcome": "ALLOWED", "privileged": False, "node": "suci-1"}]
+            only = q.get("privileged") == "true"
+            return ok({"lines": [l for l in lines if l["privileged"] or not only], "privilegedCount": 1})
         return refuse(404, "SUC-1004", "no such endpoint")

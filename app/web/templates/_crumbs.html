@@ -1,0 +1,5 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. A Call Number as a path; `base` is the page. #}
+<nav class="crumbs" aria-label="Call Number">
+  <a href="{{ base }}">Installation</a>
+  {% for c in crumbs %}<span aria-hidden="true">›</span>{% if loop.last %}<b aria-current="page">{{ c.label }}</b>{% else %}<a href="{{ base }}?{{ {key: c.cn}|urlencode }}">{{ c.label }}</a>{% endif %}{% endfor %}
+</nav>

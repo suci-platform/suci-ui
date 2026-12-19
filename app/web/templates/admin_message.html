@@ -1,0 +1,11 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}{{ title }} · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ title }}</h1>
+  <p class="lead">{{ message }}</p>
+  {% if detail %}<p class="muted mono small">Sūci Server: {{ detail }}</p>{% endif %}
+  <p><a class="btn-pill btn-ghost btn-sm" href="/home">{{ icon("arrow-left") }} My library</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Roles · Admin · Sūci{% endblock %}
+{% macro person(h) %}<b>{{ h.displayName }}</b> <span class="muted small mono">{{ h.principal }}</span>{% endmacro %}
+{% macro role(id, level) %}<span class="badge b-{{ 'platform' if level == 'PLATFORM' else 'role' }}">{{ id }}</span>{% endmacro %}
+{% macro holders(rows, how) %}
+  {% if rows %}<table>
+    <thead><tr><th>Person</th><th>Role</th><th>{{ how }}</th><th>Since</th><th>Granted by</th><th></th></tr></thead>
+    <tbody>{% for h in rows %}<tr>
+      <td>{{ person(h) }}</td><td>{{ role(h.role, h.level) }}</td>
+      <td>{% if h.scope %}<a class="cn" href="/admin/roles?{{ {'at': h.scope}|urlencode }}">{{ h.scope }}</a>{% else %}<span class="badge b-platform">whole installation</span>{% endif %}</td>
+      <td class="mono small nowrap">{{ (h.validFrom or "")[:10] }}</td><td class="small">{{ h.grantedBy }}</td>
+      <td>{% if h.relation != "INHERITED" %}<form method="post" action="/admin/roles/assignments/{{ h.assignmentId }}/end" onsubmit="return confirm('End {{ h.role }} for {{ h.principal }} now? History keeps it.')">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="at" value="{{ at or '' }}">
+        <button class="tool-btn" type="submit">End</button></form>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="empty">No one.</p>{% endif %}
+{% endmacro %}
+{% block content %}
+<div class="page">
+  {% with base="/admin/roles", key="at" %}{% include "_crumbs.html" %}{% endwith %}
+  <h1>Roles {% if at %}at {{ crumbs[-1].label }}{% else %}across the installation{% endif %}</h1>
+  <p class="lead">Who holds what here, and why. A role at a node covers everything under it.
+    <span class="pill">reader &lt; writer &lt; curator</span> <span class="pill">admin manages, reads nothing</span>
+    {% if at %}<a class="btn-pill btn-ghost btn-sm" href="/admin/directory?{{ {'under': at}|urlencode }}">{{ icon("library") }} Directory</a>{% endif %}</p>
+
+  {% if requests %}<div class="panel panel-wait">
+    <h2>{{ icon("check") }} Waiting for a second person · {{ requests|length }}</h2>
+    <table><thead><tr><th>For</th><th>Role</th><th>At</th><th>Asked by</th><th>Why</th><th></th></tr></thead>
+      <tbody>{% for r in requests %}<tr>
+        <td><b>{{ r.principal }}</b></td><td>{{ role(r.role, "") }}</td><td class="cn">{{ r.scope or "whole installation" }}</td>
+        <td class="small nowrap">{{ r.proposedBy }} · <span class="mono">{{ (r.proposedAt or "")[:10] }}</span></td><td class="small">{{ r.reason }}</td>
+        <td>{% if you.approve and you.user != r.proposedBy and you.user != r.principal %}<form method="post" action="/admin/roles/requests/{{ r.changeId }}/approve">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="at" value="{{ at or '' }}">
+          <button class="btn-pill btn-accent btn-sm" type="submit">Approve</button></form>
+          {% elif you.user == r.proposedBy or you.user == r.principal %}<span class="muted small">needs someone else</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table>
+  </div>{% endif %}
+
+  <div class="grid2">
+    <div>
+      <div class="panel"><h2>Held here · {{ groups.HERE|length }}</h2>{{ holders(groups.HERE, "Assigned at") }}</div>
+      <div class="panel"><h2>Inherited from above · {{ groups.INHERITED|length }}</h2>{{ holders(groups.INHERITED, "Comes from") }}</div>
+      <div class="panel"><h2>Held further down · {{ groups.BELOW|length }}</h2>{{ holders(groups.BELOW, "At") }}</div>
+    </div>
+    <div>
+      {% if grantable %}<form class="panel form" method="post" action="/admin/roles/grant">
+        <h2>Grant a role</h2>
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="at" value="{{ at or '' }}">
+        <label>Person (user id)<input class="field" name="principal" required autocomplete="off" value="{{ form.principal or '' }}"></label>
+        <label>Role<select class="field" name="role">{% for r in grantable %}<option value="{{ r.id }}"{% if form.role == r.id %} selected{% endif %}>{{ r.name }}{% if r.level == "PLATFORM" %} (whole installation){% endif %}</option>{% endfor %}</select></label>
+        <label>At<input class="field mono" name="scope" value="{{ at or '' }}" placeholder="a Call Number; blank for a platform role"></label>
+        <label>Why<input class="field" name="reason" value="{{ form.reason or '' }}" placeholder="kept with the assignment and in the audit log"></label>
+        <button class="btn-pill btn-accent" type="submit">{{ icon("key") }} Grant</button>
+        <p class="muted small">For yourself, this becomes a request that someone else approves.</p>
+      </form>{% endif %}
+      <div class="panel">
+        <h2>What each role gives</h2>
+        <dl class="roles">{% for r in roles %}<dt>{{ role(r.id, r.level) }} <span class="small muted">{{ r.level|lower }}</span></dt>
+          <dd><span class="small">{{ r.description }}</span><div class="chips">{% for p in r.permissions %}<span>{{ p }}</span>{% endfor %}</div></dd>{% endfor %}</dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
