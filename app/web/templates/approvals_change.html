@@ -10,10 +10,12 @@
     <div><small>Kind</small><span class="badge">{{ c.kind }}</span></div>
     <div><small>State</small><span>{{ c.state }}</span></div>
     <div><small>Proposed by</small><span>{{ c.proposer }}</span></div>
-    <div><small>Subject</small><span>{{ c.subject }}</span></div>
-    <div><small>Scope</small><span class="cn">{{ c.scope }}</span></div>
+    <div><small>Subject</small><span>{{ c.subject or "—" }}</span></div>
+    <div><small>Scope</small><span class="cn">{{ c.scope or "—" }}</span></div>
     <div><small>Proposed</small><span class="mono small">{{ (c.proposedAt or "")[:16]|replace("T", " ") }}</span></div>
     <div><small>Expires</small><span class="mono small">{{ (c.expiresAt or "")[:16]|replace("T", " ") }}</span></div>
+    {% if c.reason %}<div><small>Reason</small><span>{{ c.reason }}</span></div>{% endif %}
+    {% if c.failure %}<div><small>Failure</small><span>{{ c.failure }}</span></div>{% endif %}
     {% if c.decidedBy %}<div><small>Decided</small><span>{{ c.decidedBy }} <span class="mono small">{{ (c.decidedAt or "")[:16]|replace("T", " ") }}</span></span></div>{% endif %}
     {% if c.decisionNote %}<div><small>Note</small><span>{{ c.decisionNote }}</span></div>{% endif %}
   </div>

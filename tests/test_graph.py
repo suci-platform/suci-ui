@@ -99,3 +99,20 @@ def test_an_unknown_node_is_refused_with_the_servers_words(signed_in):
 def test_kgs_list(signed_in):
     t = signed_in("root").get("/graph/kgs").text
     assert "Risk domain" in t and "urn:kg:domain/risk" in t and "ou=Risk,o=Bank" in t and "https://onto.example/risk" in t
+
+
+def test_depth_truncation_has_its_own_words(signed_in):
+    t = run(signed_in("root"), "SELECT * WHERE { ?a <p>+ ?b } # DEEP").text
+    assert "path depth limit of 8 steps" in t and "raise the limit" not in t
+
+
+def test_examples_are_accepted_by_the_server_grammar(signed_in):
+    from app.routes.graph_routes import EXAMPLES
+    t = " ".join(x["text"] for x in EXAMPLES)
+    assert "GROUP BY" not in t and "COUNT" not in t and "suci.example" not in t and "urn:suci:vocab:Mention" in t
+
+
+def test_kgs_truncated_is_one_line(server, signed_in):
+    assert "list is cut short" not in signed_in("root").get("/graph/kgs").text
+    server.kgs_truncated = True
+    assert "The list is cut short." in signed_in("root").get("/graph/kgs").text

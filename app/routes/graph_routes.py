@@ -21,8 +21,9 @@ router = APIRouter(prefix="/graph")
 MAX_QUERY = 32 * 1024                   # the server's limit for the query text
 EXAMPLES = [
     {"name": "Ten things and their labels", "text": "SELECT ?s ?label WHERE { ?s <http://www.w3.org/2000/01/rdf-schema#label> ?label } LIMIT 10"},
-    {"name": "Things by type", "text": "SELECT ?type (COUNT(?s) AS ?n) WHERE { ?s a ?type } GROUP BY ?type ORDER BY DESC(?n) LIMIT 20"},
-    {"name": "Is there any Mention?", "text": "ASK { ?m a <https://suci.example/ns#Mention> }"},
+    {"name": "Things and their types", "text": "SELECT ?s ?type WHERE { ?s a ?type } LIMIT 20"},
+    {"name": "Is there any Mention?", "text": "ASK { ?m a <urn:suci:vocab:Mention> }"},
+    {"name": "Mentions and their labels", "text": "SELECT ?m ?label WHERE { ?m a <urn:suci:vocab:Mention> . ?m <urn:suci:vocab:label> ?label } LIMIT 20"},
     {"name": "What links to a node", "text": "SELECT ?from ?p WHERE { ?from ?p <urn:suci:example> } LIMIT 20"},
 ]
 
@@ -104,4 +105,4 @@ def kgs(request: Request):
         data = request.app.state.backend.graph_kgs(who)
     except BackendError as e:
         return _refused(request, who, e, "Knowledge graphs")
-    return page(request, "graph_kgs.html", who, kgs=(data or {}).get("kgs", []))
+    return page(request, "graph_kgs.html", who, kgs=(data or {}).get("kgs", []), truncated=bool((data or {}).get("truncated")))

@@ -6,7 +6,7 @@
   <nav class="crumbs"><a href="/graph">Graph</a><span aria-hidden="true">›</span><b aria-current="page">Knowledge graphs</b></nav>
   <h1>{{ icon("graph") }} Knowledge graphs</h1>
   <p class="lead">The knowledge graphs with a slice you may read.</p>
-  <div class="panel">{% if kgs %}<table><thead><tr><th>Name</th><th>Slug</th><th>IRI</th><th>Node</th><th>Routes</th></tr></thead>
+  <div class="panel">{% if truncated %}<p class="muted small" style="margin:8px 16px">The list is cut short.</p>{% endif %}{% if kgs %}<table><thead><tr><th>Name</th><th>Slug</th><th>IRI</th><th>Node</th><th>Routes</th></tr></thead>
     <tbody>{% for g in kgs %}<tr><td><b>{{ g.displayName }}</b></td><td class="mono small">{{ g.slug }}</td><td class="mono small">{{ g.iri }}</td>
       <td class="cn small">{{ g.node }}</td><td class="mono small">{% for r in g.routes or [] %}{{ r }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</tbody></table>
     {% else %}<p class="empty">No knowledge graph is in your scope.</p>{% endif %}</div>

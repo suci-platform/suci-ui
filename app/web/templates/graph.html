@@ -30,7 +30,7 @@
 
   {% if result is defined and result %}
   <div class="panel"><h2>Result{% if ask is not none %}: {{ "yes" if ask else "no" }}{% else %} · {{ rows|length }} row{{ "" if rows|length == 1 else "s" }}{% endif %}</h2>
-    {% if result.truncated %}<p class="muted small" style="margin:8px 16px">The answer was cut short{% if result.truncatedBy == "ROWS" %}: it reached the row limit{% elif result.truncatedBy == "TIME" %}: it ran out of time{% endif %}. Narrow the query or raise the limit to see more.</p>{% endif %}
+    {% if result.truncated %}<p class="muted small" style="margin:8px 16px">{% if result.truncatedBy == "DEPTH" %}The answer was cut short: it stopped at the path depth limit of 8 steps. Narrowing the path or its start will help.{% else %}The answer was cut short{% if result.truncatedBy == "ROWS" %}: it reached the row limit{% elif result.truncatedBy == "TIME" %}: it ran out of time{% endif %}. Narrow the query or raise the limit to see more.{% endif %}</p>{% endif %}
     {% if ask is none %}
       {% if rows %}<table><thead><tr>{% for v in vars %}<th>{{ v }}</th>{% endfor %}</tr></thead>
         <tbody>{% for r in rows %}<tr>{% for v in vars %}<td>{{ term(r.get(v)) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>

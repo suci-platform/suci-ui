@@ -135,7 +135,7 @@ class FakeSuciServer:
     def graph(self, req, method, path, user, body, refuse, hdr):
         ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
         if path == "/api/v1/graph/kgs":
-            return ok({"kgs": self.kgs_db})
+            return ok({"kgs": self.kgs_db, "truncated": getattr(self, "kgs_truncated", False)})
         if path == "/api/v1/graph/node":
             iri = req.url.params.get("iri", "")
             if not iri.startswith(self.EX):
@@ -171,7 +171,7 @@ class FakeSuciServer:
         rows = self.graph_rows if "EMPTY" not in q else []
         lim = min(body.get("limit", 1000), len(rows))
         cut = lim < len(rows)
-        return ok({"head": {"vars": ["s", "label"]}, "results": {"bindings": rows[:lim]}, "truncated": cut, "truncatedBy": "ROWS" if cut else None} | base)
+        return ok({"head": {"vars": ["s", "label"]}, "results": {"bindings": rows[:lim]}, "truncated": cut or "DEEP" in q, "truncatedBy": "DEPTH" if "DEEP" in q else ("ROWS" if cut else None)} | base)
 
     # ----------------------------------------------------------------------------------------------------- maker-checker (S9)
     def _init_changes(self):

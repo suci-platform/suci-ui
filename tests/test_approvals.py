@@ -99,3 +99,9 @@ def test_a_forged_form_is_refused(server, signed_in):
 def test_a_person_who_may_not_see_approvals_gets_the_servers_refusal(signed_in):
     r = signed_in("priya").get("/admin/approvals")
     assert r.status_code == 403 and "this needs change.approve" in r.text
+
+
+def test_reason_failure_and_nulls_are_shown(server, signed_in):
+    server.changes_db["c-1"].update(reason="to read the Risk policies", failure="the role no longer exists", subject=None, scope=None)
+    t = signed_in("root").get("/admin/approvals/change", params={"id": "c-1"}).text
+    assert "to read the Risk policies" in t and "the role no longer exists" in t and "None" not in t and "—" in t
