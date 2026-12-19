@@ -61,6 +61,8 @@ class FakeSuciServer:
             self.add_edition(f"https://onto.example/risk/{v}", v, owl=f"# risk {v}\n<x> rdfs:label \"<script>alert(1)</script>\" .")
         self.bind_at("o=Bank", "https://onto.example/risk", "https://onto.example/risk/1.0.0")
         self.hold_calls: list[dict] = []
+        self._init_graph()
+        self._init_changes()
         self.hold_flags: dict | None = None             # None: the reviewer may do everything; a test can set the `you` flags it wants
         self.holds_db: dict[str, dict] = {
             "h-1": self.make_hold("h-1", "Credit Policy 3", acquirer="ted", report="@prefix sh: <http://www.w3.org/ns/shacl#> .\n[] sh:resultMessage \"owner is missing\" ."),
@@ -115,6 +117,104 @@ class FakeSuciServer:
         h["resolution"] = "RELEASED" if action == "release" else "WITHDRAWN"
         h.update(resolvedAt="2027-03-03T10:00:00Z", resolvedBy=user, note=body.get("reason"))
         return ok({"resolution": h["resolution"]})
+
+    # ------------------------------------------------------------------------------------------------------------- graph (S9)
+    EX = "https://example.org/"
+
+    def _init_graph(self):
+        ex = self.EX
+        self.graph_calls: list[dict] = []
+        self.graph_rows = [{"s": {"type": "uri", "value": f"{ex}n{i}"}, "label": {"type": "literal", "value": f"Node {i}", "xml:lang": "en"}} for i in range(1, 6)]
+        self.graph_rows[0]["label"] = {"type": "literal", "value": "<script>alert(1)</script>"}
+        self.graph_rows[1]["label"] = {"type": "literal", "value": "42", "datatype": "http://www.w3.org/2001/XMLSchema#integer"}
+        self.node_edges = [{"dir": "out", "predicate": "http://www.w3.org/2000/01/rdf-schema#seeAlso", "other": {"type": "uri", "value": f"{ex}n2"}, "graph": "urn:kg:editions/1"},
+                           {"dir": "out", "predicate": f"{ex}note", "other": {"type": "literal", "value": "<b>hi</b>"}, "graph": "urn:kg:editions/1"},
+                           {"dir": "in", "predicate": f"{ex}cites", "other": {"type": "uri", "value": f"{ex}n3"}, "graph": "urn:kg:editions/2"}]
+        self.kgs_db = [{"slug": "risk", "iri": "urn:kg:domain/risk", "displayName": "Risk domain", "node": "ou=Risk,o=Bank", "routes": ["https://onto.example/risk"]}]
+
+    def graph(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        if path == "/api/v1/graph/kgs":
+            return ok({"kgs": self.kgs_db})
+        if path == "/api/v1/graph/node":
+            iri = req.url.params.get("iri", "")
+            if not iri.startswith(self.EX):
+                return refuse(404, "SUC-1004", f"there is no node {iri}")
+            cur = int(req.url.params.get("cursor") or 0)
+            page_ = self.node_edges[cur:cur + 2]
+            more = cur + 2 < len(self.node_edges)
+            return ok({"node": {"iri": iri, "labels": ["Node <1>"], "types": [f"{self.EX}Thing"]}, "edges": page_, "next": str(cur + 2) if more else None,
+                       "truncated": False})
+        if path != "/api/v1/graph/query" or method != "POST":
+            return refuse(404, "SUC-1004", "no such endpoint")
+        self.graph_calls.append(body)
+        q = body.get("query", "")
+        if body.get("graphs", "editions") not in ("editions", "domain", "all"):
+            return refuse(400, "SUC-1002", "graphs must be editions, domain or all")
+        if not 1 <= body.get("limit", 1000) <= 10000:
+            return refuse(400, "SUC-1002", "limit must be between 1 and 10000")
+        if not 1 <= body.get("timeoutMs", 10000) <= 30000:
+            return refuse(400, "SUC-1002", "timeoutMs must be between 1 and 30000")
+        if body.get("under") and body["under"] not in self.NODES:
+            return refuse(404, "SUC-1004", f"there is no node {body['under']}")
+        if "BAD" in q:
+            return refuse(400, "SUC-1002", "this query does not parse: line 1, column 5")
+        if "MINUS" in q:
+            return refuse(400, "SUC-1002", "this operator is not supported: MINUS")
+        if "BOOM" in q:
+            return httpx.Response(500, json={"code": "SUC-5000", "detail": "the query failed; ask an administrator and quote the query id", "queryId": "q-77"}, headers=hdr)
+        if "BUSY" in q:
+            return refuse(429, "SUC-1029", "you already have 2 queries running: wait for one to finish")
+        base = {"validAt": body.get("validAt") or "2027-03-01T00:00:00Z", "knownAt": "2027-03-01T00:00:00Z", "queryId": "q-1"}
+        if q.lstrip().upper().startswith("ASK"):
+            return ok({"head": {}, "boolean": "NONE" not in q} | base)
+        rows = self.graph_rows if "EMPTY" not in q else []
+        lim = min(body.get("limit", 1000), len(rows))
+        cut = lim < len(rows)
+        return ok({"head": {"vars": ["s", "label"]}, "results": {"bindings": rows[:lim]}, "truncated": cut, "truncatedBy": "ROWS" if cut else None} | base)
+
+    # ----------------------------------------------------------------------------------------------------- maker-checker (S9)
+    def _init_changes(self):
+        self.change_calls: list[dict] = []
+        self.change_flags: dict | None = None            # None: the flags follow who proposed; a test can set the `you` flags it wants
+        self.stale = False
+        self.changes_db = {
+            "c-1": {"changeId": "c-1", "kind": "role.assign", "summary": "Grant reader to nina", "proposer": "nina", "subject": "nina",
+                    "scope": "ou=Risk,o=Bank", "state": "PROPOSED", "proposedAt": "2027-03-01T08:00:00Z", "expiresAt": "2027-03-08T00:00:00Z",
+                    "diff": {"before": {"roles": []}, "after": {"roles": ["<script>alert(2)</script>"]}}},
+            "c-2": {"changeId": "c-2", "kind": "setting.change", "summary": "Set retention", "proposer": "root", "subject": "retention",
+                    "scope": "o=Bank", "state": "PROPOSED", "proposedAt": "2027-03-01T08:00:00Z", "expiresAt": "2027-03-08T00:00:00Z", "diff": {"before": {"days": 30}, "after": {"days": 90}}}}
+
+    def changes(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        if user != "root":
+            return refuse(403, "SUC-1003", "this needs change.approve")
+        def view(c):
+            you = self.change_flags if self.change_flags is not None else (
+                {"approve": False, "reject": False, "withdraw": True} if c["proposer"] == user else {"approve": True, "reject": True, "withdraw": False})
+            return c | {"you": you if c["state"] == "PROPOSED" else {"approve": False, "reject": False, "withdraw": False}}
+        if path == "/api/v1/admin/changes":
+            q = req.url.params
+            rows = [c for c in self.changes_db.values() if (not q.get("state") or c["state"] == q["state"]) and (q.get("mine") != "true" or c["proposer"] == user)]
+            return ok({"changes": [{k: v for k, v in view(c).items() if k != "diff"} for c in rows]})
+        parts = path.split("/")                          # '', api, v1, admin, changes, id[, action]
+        c = self.changes_db.get(parts[5])
+        if not c:
+            return refuse(404, "SUC-1004", "there is no such change")
+        if method == "GET":
+            return ok(view(c))
+        action = parts[6]
+        self.change_calls.append({"id": c["changeId"], "action": action, "body": body})
+        if c["state"] != "PROPOSED":
+            return refuse(409, "SUC-1009", "this change is no longer waiting")
+        if not view(c)["you"].get(action):
+            return refuse(403, "SUC-1003", "you may not " + action + " this change")
+        if action == "approve" and self.stale:
+            return refuse(409, "SUC-1009", "STALE: the access changed since this was proposed; propose it again")
+        if action == "reject" and len((body.get("reason") or "").strip()) < 10:
+            return refuse(400, "SUC-1002", "the reason must be at least 10 characters")
+        c["state"] = {"approve": "APPLIED", "reject": "REJECTED", "withdraw": "WITHDRAWN"}[action]
+        return ok({"state": c["state"]})
 
     def add_edition(self, version_iri, version, owl="", title="Risk ontology", by="root"):
         e = {"ontologyIri": version_iri.rsplit("/", 1)[0], "versionIri": version_iri, "version": version, "title": title, "publishedAt": "2027-03-01T10:00:00Z",
@@ -276,6 +376,10 @@ class FakeSuciServer:
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+        if path.startswith("/api/v1/graph/"):
+            return self.graph(req, method, path, claims["sub"], body, refuse, hdr)
+        if path == "/api/v1/admin/changes" or path.startswith("/api/v1/admin/changes/"):
+            return self.changes(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/holdshelf" or path.startswith("/api/v1/holdshelf/"):
             return self.holdshelf(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/ontologies" or path.startswith(("/api/v1/ontologies/", "/api/v1/stacks/ontologies")):

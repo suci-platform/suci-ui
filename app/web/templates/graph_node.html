@@ -1,0 +1,27 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_term.html" import term %}
+{% block title %}Node · Graph · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/graph">Graph</a><span aria-hidden="true">›</span><b aria-current="page">Node</b></nav>
+  <h1>{{ icon("graph") }} {{ (n.labels or [iri])[0] }}</h1>
+  <div class="facts">
+    <div><small>IRI</small><span class="mono small">{{ n.iri or iri }}</span></div>
+    <div><small>Labels</small><span>{% for l in n.labels or [] %}{{ l }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">none</span>{% endfor %}</span></div>
+    <div><small>Types</small><span>{% for t in n.types or [] %}<a class="mono small" href="/graph/node?{{ {'iri': t}|urlencode }}">{{ t }}</a>{% if not loop.last %}, {% endif %}{% else %}<span class="muted">none</span>{% endfor %}</span></div>
+  </div>
+  <div class="panel"><h2>Edges</h2>
+    {% if truncated %}<p class="muted small" style="margin:8px 16px">The list was cut short.</p>{% endif %}
+    {% if edges %}<table><thead><tr><th>Direction</th><th>Predicate</th><th>Other end</th><th>Graph</th></tr></thead>
+      <tbody>{% for e in edges %}<tr>
+        <td><span class="badge">{{ e.dir }}</span></td>
+        <td class="mono small">{{ e.predicate }}</td>
+        <td>{{ term(e.other) }}</td>
+        <td class="mono small">{{ e.graph }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">No edges that you can see.</p>{% endif %}
+    {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="/graph/node?{{ {'iri': iri, 'cursor': more}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
+  </div>
+  <p><a class="btn-pill btn-ghost btn-sm" href="/graph">{{ icon("arrow-left") }} Graph</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Approvals · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("shield") }} Approvals</h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <p class="lead">Whatever grants or widens access needs a second person. Whatever narrows it applies at once.</p>
+  <p>{% for k, label in tabs.items() %}<a class="btn-pill {{ 'btn-accent' if k == tab else 'btn-ghost' }} btn-sm" href="/admin/approvals?tab={{ k }}"{% if k == tab %} aria-current="page"{% endif %}>{{ label }}</a> {% endfor %}</p>
+  <div class="panel"><h2>{{ tabs[tab] }} · {{ changes|length }}</h2>
+    {% if changes %}<table><thead><tr><th>Summary</th><th>Kind</th><th>Proposed by</th><th>Scope</th><th>State</th><th>Expires</th><th></th></tr></thead>
+      <tbody>{% for c in changes %}<tr>
+        <td>{{ c.summary }}</td><td><span class="badge">{{ c.kind }}</span></td><td>{{ c.proposer }}</td><td class="cn small">{{ c.scope }}</td>
+        <td>{{ c.state }}</td><td class="mono small nowrap">{{ (c.expiresAt or "")[:16]|replace("T", " ") }}</td>
+        <td><a class="btn-pill btn-ghost btn-sm" href="/admin/approvals/change?{{ {'id': c.changeId}|urlencode }}">Open</a></td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">{% if tab == "mine" %}You have proposed no change.{% else %}No change is waiting.{% endif %}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

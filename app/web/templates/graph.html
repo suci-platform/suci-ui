@@ -1,0 +1,54 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_term.html" import term %}
+{% block title %}Graph · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("graph") }} Graph</h1>
+  <p class="lead">Ask the graph with SPARQL. You see only what you may read. <a href="/graph/kgs">Knowledge graphs in scope</a></p>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+
+  <div class="panel form"><h2>Query</h2>
+    <form method="post" action="/graph" style="padding:0 16px 12px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>SPARQL (at most {{ max_query // 1024 }} KiB)<textarea class="field mono" name="query" rows="8" maxlength="{{ max_query }}" required style="width:100%">{{ form.query }}</textarea></label>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+        <label>Under (Call Number, optional)<input class="field mono" name="under" value="{{ form.under }}"></label>
+        <label>Graphs<select class="field" name="graphs">{% for g in ("editions", "domain", "all") %}<option value="{{ g }}"{% if form.graphs == g %} selected{% endif %}>{{ g }}</option>{% endfor %}</select></label>
+        <label>Limit<input class="field" name="limit" type="number" min="1" max="10000" value="{{ form.limit }}"></label>
+        <label>Valid at<input class="field" name="validAt" placeholder="2027-03-01T00:00:00Z" value="{{ form.validAt }}"></label>
+        <label>Known at<input class="field" name="knownAt" placeholder="2027-03-01T00:00:00Z" value="{{ form.knownAt }}"></label>
+      </div>
+      <p><button class="btn-pill btn-accent" type="submit">Run query</button></p>
+    </form>
+    <details style="padding:0 16px 12px"><summary>Examples</summary>
+      <ul>{% for x in examples %}<li><a href="/graph?{{ {'q': x.text, 'under': form.under}|urlencode }}">{{ x.name }}</a><div class="mono small muted">{{ x.text }}</div></li>{% endfor %}</ul>
+    </details>
+  </div>
+
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+
+  {% if result is defined and result %}
+  <div class="panel"><h2>Result{% if ask is not none %}: {{ "yes" if ask else "no" }}{% else %} · {{ rows|length }} row{{ "" if rows|length == 1 else "s" }}{% endif %}</h2>
+    {% if result.truncated %}<p class="muted small" style="margin:8px 16px">The answer was cut short{% if result.truncatedBy == "ROWS" %}: it reached the row limit{% elif result.truncatedBy == "TIME" %}: it ran out of time{% endif %}. Narrow the query or raise the limit to see more.</p>{% endif %}
+    {% if ask is none %}
+      {% if rows %}<table><thead><tr>{% for v in vars %}<th>{{ v }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for r in rows %}<tr>{% for v in vars %}<td>{{ term(r.get(v)) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+      {% else %}<p class="empty">No rows.</p>{% endif %}
+    {% endif %}
+    <p class="muted small mono" style="margin:8px 16px">{% if result.validAt %}valid at {{ result.validAt }}{% endif %}{% if result.knownAt %} · known at {{ result.knownAt }}{% endif %}{% if result.queryId %} · query {{ result.queryId }}{% endif %}</p>
+  </div>
+  {% endif %}
+
+  <div class="panel"><h2>Restrict to a node (under)</h2>
+    {% with base="/graph", key="under" %}{% include "_crumbs.html" %}{% endwith %}
+    {% if children %}<table><thead><tr><th>Name</th><th>Type</th><th></th></tr></thead>
+      <tbody>{% for n in children %}<tr>
+        <td><a href="/graph?{{ {'under': n.callNumber}|urlencode }}"><b>{{ n.name }}</b></a><div class="cn small">{{ n.callNumber }}</div></td>
+        <td><span class="badge b-{{ n.type|lower }}">{{ n.type|title }}</span></td>
+        <td><a class="btn-pill btn-ghost btn-sm" href="/graph?{{ {'under': n.callNumber}|urlencode }}">Use this node</a></td></tr>{% endfor %}</tbody></table>
+    {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="/graph?{{ {'under': form.under, 'after': more}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
+    {% else %}<p class="empty">Nothing to show here.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

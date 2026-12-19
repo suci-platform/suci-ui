@@ -16,9 +16,9 @@ API = "/api/v1"
 class BackendError(RuntimeError):
     """A refusal or failure from the server: its HTTP status, its SUC-nnnn code and its words."""
 
-    def __init__(self, status: int, code: str | None, detail: str):
+    def __init__(self, status: int, code: str | None, detail: str, body: dict | None = None):
         super().__init__(f"{status} {code or ''} {detail}".strip())
-        self.status, self.code, self.detail = status, code, detail
+        self.status, self.code, self.detail, self.body = status, code, detail, body or {}
 
 
 class BackendClient:
@@ -38,7 +38,7 @@ class BackendClient:
                 body = r.json()
             except ValueError:
                 body = {}
-            raise BackendError(r.status_code, body.get("code"), body.get("detail") or r.reason_phrase)
+            raise BackendError(r.status_code, body.get("code"), body.get("detail") or r.reason_phrase, body if isinstance(body, dict) else None)
         return r.json() if r.content else None
 
     def _get(self, path: str, ident, **kw):
@@ -165,6 +165,30 @@ class BackendClient:
     def hold_act(self, ident, hold_id: str, action: str, reason: str | None = None) -> dict:
         """action is revalidate, release or withdraw; release and withdraw carry a reason."""
         return self._send("POST", f"/holdshelf/{quote(hold_id, safe='')}/{action}", ident, **({"json": {"reason": reason}} if reason is not None else {}))
+
+    # ------------------------------------------------------------------------------------------------------------------------- graph
+    def graph_query(self, ident, body: dict) -> dict:
+        """W3C SPARQL JSON results plus truncated, truncatedBy, validAt, knownAt, queryId. Errors are the server's one sentence."""
+        return self._send("POST", "/graph/query", ident, json=body)
+
+    def graph_node(self, ident, iri: str, cursor: str | None = None, direction: str = "both") -> dict:
+        params = {k: v for k, v in (("iri", iri), ("dir", direction), ("cursor", cursor)) if v}
+        return self._get("/graph/node", ident, params=params)
+
+    def graph_kgs(self, ident) -> dict:
+        return self._get("/graph/kgs", ident)
+
+    # --------------------------------------------------------------------------------------------------------------------- approvals
+    def changes(self, ident, state: str | None = None, mine: bool = False) -> dict:
+        params = {**({"state": state} if state else {}), **({"mine": "true"} if mine else {})}
+        return self._get("/admin/changes", ident, params=params or None)
+
+    def change(self, ident, change_id: str) -> dict:
+        return self._get(f"/admin/changes/{quote(change_id, safe='')}", ident)
+
+    def change_act(self, ident, change_id: str, action: str, body: dict | None = None) -> dict:
+        """action is approve (note?), reject (reason) or withdraw."""
+        return self._send("POST", f"/admin/changes/{quote(change_id, safe='')}/{action}", ident, json=body or {})
 
     # ------------------------------------------------------------------------------------------------------------------------- dock
     def acquisitions(self, ident, volume: str | None = None, limit: int = 50) -> list:

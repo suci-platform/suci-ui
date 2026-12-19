@@ -1,0 +1,43 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Change · Approvals · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/admin/approvals">Approvals</a><span aria-hidden="true">›</span><b aria-current="page">{{ c.summary }}</b></nav>
+  <h1>{{ icon("shield") }} {{ c.summary }}</h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <div class="facts">
+    <div><small>Kind</small><span class="badge">{{ c.kind }}</span></div>
+    <div><small>State</small><span>{{ c.state }}</span></div>
+    <div><small>Proposed by</small><span>{{ c.proposer }}</span></div>
+    <div><small>Subject</small><span>{{ c.subject }}</span></div>
+    <div><small>Scope</small><span class="cn">{{ c.scope }}</span></div>
+    <div><small>Proposed</small><span class="mono small">{{ (c.proposedAt or "")[:16]|replace("T", " ") }}</span></div>
+    <div><small>Expires</small><span class="mono small">{{ (c.expiresAt or "")[:16]|replace("T", " ") }}</span></div>
+    {% if c.decidedBy %}<div><small>Decided</small><span>{{ c.decidedBy }} <span class="mono small">{{ (c.decidedAt or "")[:16]|replace("T", " ") }}</span></span></div>{% endif %}
+    {% if c.decisionNote %}<div><small>Note</small><span>{{ c.decisionNote }}</span></div>{% endif %}
+  </div>
+  <div class="panel"><h2>What would change</h2>
+    <table><thead><tr><th>Before</th><th>After</th></tr></thead><tbody><tr>
+      <td><pre class="mono small" tabindex="0" style="margin:0;white-space:pre-wrap">{{ before }}</pre></td>
+      <td><pre class="mono small" tabindex="0" style="margin:0;white-space:pre-wrap">{{ after }}</pre></td></tr></tbody></table>
+  </div>
+  {% if you.approve or you.reject or you.withdraw %}
+  <div class="panel form"><h2>Actions</h2>
+    {% if you.approve %}<form method="post" action="/admin/approvals/confirm" style="padding:0 16px 12px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ c.changeId }}"><input type="hidden" name="action" value="approve">
+      <label>Note (optional)<input class="field" name="text"></label>
+      <button class="btn-pill btn-accent" type="submit">Approve</button></form>{% endif %}
+    {% if you.reject %}<form method="post" action="/admin/approvals/confirm" style="padding:0 16px 12px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ c.changeId }}"><input type="hidden" name="action" value="reject">
+      <label>Reason (at least {{ min_reason }} characters)<input class="field" name="text" minlength="{{ min_reason }}" required></label>
+      <button class="btn-pill btn-ghost" type="submit">Reject</button></form>{% endif %}
+    {% if you.withdraw %}<form method="post" action="/admin/approvals/confirm" style="padding:0 16px 12px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ c.changeId }}"><input type="hidden" name="action" value="withdraw">
+      <button class="btn-pill btn-ghost" type="submit">Withdraw</button>
+      <span class="muted small">Takes back your own proposal.</span></form>{% endif %}
+  </div>
+  {% else %}<div class="panel"><p class="muted">You may read this change; you cannot act on it.</p></div>{% endif %}
+  <p><a class="btn-pill btn-ghost btn-sm" href="/admin/approvals">{{ icon("arrow-left") }} Approvals</a></p>
+</div>
+{% endblock %}

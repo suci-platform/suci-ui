@@ -1,0 +1,8 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. One RDF term (W3C JSON): an IRI links to its node page; a literal is escaped text with its language or datatype small. #}
+{% macro term(t) -%}
+{%- if not t -%}<span class="muted">·</span>
+{%- elif t.type == "uri" -%}<a class="mono small" href="/graph/node?{{ {'iri': t.value}|urlencode }}">{{ t.value }}</a>
+{%- elif t.type == "bnode" -%}<span class="mono small">_:{{ t.value }}</span>
+{%- else -%}<span>{{ t.value }}</span>{% if t["xml:lang"] %} <small class="muted">@{{ t["xml:lang"] }}</small>{% elif t.datatype %} <small class="muted mono">^^{{ t.datatype }}</small>{% endif %}
+{%- endif -%}
+{%- endmacro %}
