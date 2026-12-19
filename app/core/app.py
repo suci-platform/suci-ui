@@ -55,12 +55,14 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
             {"shelf": "Credit Policy", "volumes": 0, "call_number": "ou=Credit Policy,ou=Risk,o=Bank"},
         ]
 
-    from app.routes import auth_routes, home_routes, admin_routes, pages_routes
+    from app.routes import auth_routes, home_routes, admin_routes, pages_routes, people_routes, stacks_routes
     app.include_router(rachana, prefix="/suci")
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
     app.include_router(home_routes.router)
     app.include_router(auth_routes.router)
     app.include_router(admin_routes.router)
+    app.include_router(stacks_routes.router)
+    app.include_router(people_routes.router)
 
     @app.get("/health")
     def health():

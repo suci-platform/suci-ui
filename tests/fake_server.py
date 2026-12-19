@@ -42,6 +42,13 @@ class FakeSuciServer:
         self.console_rows: dict[str, str] = {}
         self.granted: list[dict] = []
         self.oidc = True
+        self.uploads: list[dict] = []
+        self.made: list[dict] = []
+        self.people_db = {"ted": {"id": "ted", "kind": "USER", "name": "Ted", "library": "o=Bank", "active": True, "lastSignIn": None},
+                          "risk-bot": {"id": "risk-bot", "kind": "AGENT", "name": "Risk assistant", "library": "o=Bank", "active": True, "lastSignIn": None},
+                          "risk-team": {"id": "risk-team", "kind": "GROUP", "name": "Risk team", "library": "o=Bank", "active": True, "lastSignIn": None}}
+        self.members = {"risk-team": ["ted"]}
+        self.keys: dict[str, list[dict]] = {}
         self.oidc_states: dict[str, str] = {}
         self.oidc_started = 0
         self.ended: list[str] = []
@@ -73,13 +80,18 @@ class FakeSuciServer:
         path, method = req.url.path, req.method
         self.calls.append(f"{method} {path}")
         hdr = {"Suci-Node": self.node, "Suci-Cluster-Epoch": "1"}
+        if path == "/api/v1/health/ready":
+            return httpx.Response(200, json={"status": "UP", "node": self.node, "schema": "ok"}, headers=hdr)
         if path == "/api/v1/cluster":
             return httpx.Response(200, json={"epoch": 1, "members": [{"node_id": self.node, "address": str(req.url.copy_with(path=""))}]}, headers=hdr)
         claims = self._claims(req)
         if claims is None:
             return httpx.Response(401, json={"code": "SUC-1001", "detail": "a valid token is required"}, headers=hdr)
         service = "service" in claims["roles"]
-        body = json.loads(req.content or b"{}")
+        try:
+            body = json.loads(req.content or b"{}")
+        except ValueError:
+            body = {}                                   # an upload: raw bytes
 
         def refuse(status, code, detail):
             return httpx.Response(status, json={"code": code, "detail": detail}, headers=hdr)
@@ -131,6 +143,10 @@ class FakeSuciServer:
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+        if path.startswith(("/api/v1/stacks", "/api/v1/acquisitions", "/api/v1/editions")):
+            return self.library(req, method, path, claims["sub"], refuse, hdr)
+        if path.startswith("/api/v1/admin/people"):
+            return self.people(req, method, path, claims["sub"], body, refuse, hdr)
         if path.startswith("/api/v1/admin/"):
             return self.admin(req, method, path, claims["sub"], body, refuse, hdr)
         return refuse(404, "SUC-1004", "no such endpoint")
@@ -174,4 +190,106 @@ class FakeSuciServer:
                       "outcome": "ALLOWED", "privileged": False, "node": "suci-1"}]
             only = q.get("privileged") == "true"
             return ok({"lines": [l for l in lines if l["privileged"] or not only], "privilegedCount": 1})
+        return refuse(404, "SUC-1004", "no such endpoint")
+
+    # ----------------------------------------------------------------------------------------------------- stacks, dock, editions
+    NODES = {"o=Bank": ("LIBRARY", "Bank"), "ou=Risk,o=Bank": ("WING", "Risk"), "cn=Credit Policy,ou=Risk,o=Bank": ("VOLUME", "Credit Policy")}
+
+    def _node(self, cn, user):
+        type_, name = self.NODES[cn]
+        root = user == "root"
+        m = {"callNumber": cn, "name": name, "type": type_, "children": sum(1 for k in self.NODES if k.endswith("," + cn) and k.count(",") == cn.count(",") + 1),
+             "you": {"read": True, "write": root, "curate": root, "manage": root},
+             "protection": {"encryption": "ENVELOPE", "lake": "OBJECT_LOCK", "retainDays": 2555}}
+        if type_ == "VOLUME":
+            m["editions"] = {"count": 2, "latestVersion": 2, "latestAt": "2027-02-01T00:00:00Z"}
+        return m
+
+    def library(self, req, method, path, user, refuse, hdr):
+        q = dict(req.url.params)
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        if path == "/api/v1/stacks" and method == "GET":
+            under = q.get("under")
+            if under and under not in self.NODES:
+                return refuse(404, "SUC-1004", f"there is no node {under}")
+            kids = [k for k in self.NODES if (under is None and k.count(",") == 0) or (under and k.endswith("," + under) and k.count(",") == under.count(",") + 1)]
+            return ok({**({"node": self._node(under, user)} if under else {}), "children": [self._node(k, user) for k in kids], "next": None})
+        if path == "/api/v1/stacks" and method == "POST":
+            body = json.loads(req.content)
+            self.made.append({**body, "Idempotency-Key": req.headers.get("Idempotency-Key")})
+            if user != "root":
+                return refuse(403, "SUC-1003", f"this needs directory.manage over {body['parent']}")
+            cn = body["rdn"] + "," + body["parent"]
+            return ok({"callNumber": cn, "name": body["name"], "type": body["type"], "children": 0, "you": {}}, 201)
+        if path == "/api/v1/editions":
+            return ok([{"cardId": "c1", "version": 1, "committedAt": "2027-01-01T00:00:00Z", "effectiveAt": None, "expiresAt": None,
+                        "classification": "INTERNAL", "protection": "ENVELOPE"},
+                       {"cardId": "c2", "version": 2, "committedAt": "2027-02-01T00:00:00Z", "effectiveAt": "2027-03-01T00:00:00Z", "expiresAt": None,
+                        "classification": "CONFIDENTIAL", "protection": "ENVELOPE"}])
+        if path == "/api/v1/acquisitions" and method == "POST":
+            if user != "root":
+                return refuse(403, "SUC-1003", "this needs content.write over " + q.get("volume", ""))
+            self.uploads.append({"params": q, "body": req.content, "type": req.headers.get("Content-Type"), "key": req.headers.get("Idempotency-Key")})
+            return ok({"cardId": "c3", "edition": q["volume"] + "@3", "acquisition": {"acquisitionId": "acq-3", "state": "RUNNING"}}, 201)
+        steps = [{"step": "RECEIVE", "state": "DONE", "node": "suci-1", "doneAt": "2027-03-01T10:00:01Z"},
+                 {"step": "EXTRACT", "state": "WAITING"}, {"step": "GRAPH", "state": "PLANNED", "planned": "S8"}]
+        acq = {"acquisitionId": "acq-3", "cardId": "c3", "edition": "cn=Credit Policy,ou=Risk,o=Bank@3", "volume": "cn=Credit Policy,ou=Risk,o=Bank",
+               "acquiredBy": "root", "state": "RUNNING", "createdAt": "2027-03-01T10:00:00Z", "finishedAt": None, "error": None, "steps": steps}
+        if path == "/api/v1/acquisitions":
+            return ok([acq] if user == "root" else [])
+        if path == "/api/v1/acquisitions/acq-3":
+            return ok(acq) if user == "root" else refuse(404, "SUC-1004", "there is no such acquisition")
+        return refuse(404, "SUC-1004", "no such endpoint")
+
+    # ------------------------------------------------------------------------------------------------------------------------ people
+    def people(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        parts = path.split("/")[5:]                 # after /api/v1/admin/people
+        if parts and parts[0] == user and method == "GET" and len(parts) == 1:
+            return ok({"id": user, "kind": "USER", "name": PROFILES[user]["displayName"], "library": None, "active": True, "groups": [],
+                       "roles": [], "keys": self.keys.get(user, [])})
+        if len(parts) >= 2 and parts[1] == "keys" and parts[0] == user:
+            pass                                    # one's own keys: no role needed
+        elif user != "root":
+            return refuse(403, "SUC-1003", "this needs role.assign or audit.read")
+        if not parts and method == "GET":
+            qs = dict(req.url.params)
+            return ok([p for p in self.people_db.values() if (not qs.get("kind") or p["kind"] == qs["kind"]) and qs.get("q", "") in p["id"]])
+        if not parts and method == "POST":
+            if body["id"] in self.people_db:
+                return refuse(409, "SUC-1009", f"there is a principal {body['id']} already")
+            self.people_db[body["id"]] = {"id": body["id"], "kind": body["kind"], "name": body["name"], "library": body.get("library"), "active": True,
+                                          "lastSignIn": None}
+            return ok(self.people_db[body["id"]], 201)
+        pid = parts[0]
+        if pid not in self.people_db and pid != user:
+            return refuse(404, "SUC-1004", f"there is no principal {pid}")
+        if len(parts) == 1:
+            p = dict(self.people_db[pid])
+            p.update(groups=[g for g, ms in self.members.items() if pid in ms], roles=[{"assignmentId": "a-1", "role": "writer", "scope": "ou=Risk,o=Bank",
+                     "validFrom": "2027-01-01T00:00:00Z", "grantedBy": "root"}] if pid == "ted" else [])
+            if p["kind"] == "GROUP":
+                p["members"] = self.members.get(pid, [])
+            if p["kind"] == "AGENT":
+                p["keys"] = self.keys.get(pid, [])
+            return ok(p)
+        if parts[1] in ("deactivate", "activate"):
+            self.people_db[pid]["active"] = parts[1] == "activate"
+            return ok(self.people_db[pid])
+        if parts[1] == "members":
+            if method == "POST":
+                self.members.setdefault(pid, []).append(body["member"])
+            else:
+                self.members[pid].remove(parts[2])
+            return ok({})
+        if parts[1] == "keys" and len(parts) == 2:
+            k = {"keyId": f"ak_{len(self.keys.get(pid, [])):016x}", "principal": pid, "label": body.get("label") or "key", "createdBy": user,
+                 "createdAt": "2027-03-01T00:00:00Z", "expiresAt": "2027-05-30T00:00:00Z", "revokedAt": None, "lastUsedAt": None, "usable": True}
+            self.keys.setdefault(pid, []).append(k)
+            return ok({**k, "token": "suci_" + k["keyId"] + "_" + "S" * 43, "note": "This is the only time the key is shown."}, 201)
+        if parts[1] == "keys" and parts[-1] == "revoke":
+            for k in self.keys.get(pid, []):
+                if k["keyId"] == parts[2]:
+                    k.update(revokedAt="2027-03-02T00:00:00Z", usable=False)
+            return ok({})
         return refuse(404, "SUC-1004", "no such endpoint")

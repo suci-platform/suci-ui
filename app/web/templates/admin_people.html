@@ -1,0 +1,40 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}People and groups · Admin · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("users") }} People and groups</h1>
+  <p class="lead">People, groups and agents. Roles are granted on <a href="/admin/roles">Roles</a>; an agent works with a key issued here.</p>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <form class="toolbar" method="get" action="/admin/people">
+    <input class="field" name="q" value="{{ q }}" placeholder="Find by id or name" aria-label="Find">
+    <select class="field" name="kind" aria-label="Kind"><option value="">Everyone</option>{% for k in kinds %}<option value="{{ k }}"{% if kind == k %} selected{% endif %}>{{ k|title }}s</option>{% endfor %}</select>
+    <button class="btn-pill btn-ghost btn-sm" type="submit">{{ icon("search") }} Find</button>
+  </form>
+  <div class="grid2">
+    <div class="panel">
+      <h2>{{ rows|length }} found</h2>
+      {% if rows %}<table>
+        <thead><tr><th>Id</th><th>Kind</th><th>Name</th><th>Library</th><th>State</th><th>Last sign-in</th></tr></thead>
+        <tbody>{% for r in rows %}<tr>
+          <td><a class="mono" href="/admin/people/{{ r.id|urlencode }}"><b>{{ r.id }}</b></a></td>
+          <td><span class="badge b-{{ r.kind|lower }}">{{ r.kind|lower }}</span></td>
+          <td>{{ r.name }}</td><td class="cn small">{{ r.library or "" }}</td>
+          <td>{% if r.active %}<span class="badge b-live">active</span>{% else %}<span class="badge b-exp">deactivated</span>{% endif %}</td>
+          <td class="mono small nowrap">{{ (r.lastSignIn or "")[:16]|replace("T", " ") }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>{% else %}<p class="empty">No one matches.</p>{% endif %}
+    </div>
+    <form class="panel form" method="post" action="/admin/people">
+      <h2>Add</h2>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Id<input class="field mono" name="principal" required autocomplete="off" value="{{ form.principal or '' }}" placeholder="their sign-in id, a group id, an agent id"></label>
+      <label>Kind<select class="field" name="kind">{% for k in kinds %}<option value="{{ k }}"{% if form.kind == k %} selected{% endif %}>{{ k|title }}</option>{% endfor %}</select></label>
+      <label>Name<input class="field" name="name" required maxlength="200" value="{{ form.name or '' }}"></label>
+      <label>Library (optional)<input class="field mono" name="library" value="{{ form.library or '' }}" placeholder="o=…; its administrators then manage them"></label>
+      <button class="btn-pill btn-accent" type="submit">Add</button>
+      <p class="muted small">People who sign in with your organisation's provider are usually added by it; add agents and groups here.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

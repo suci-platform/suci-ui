@@ -127,6 +127,20 @@ class ClusterClient:
             return last
         raise NoServerAvailable(f"{method} {path}: no server available after {len(tried)} attempt(s)") from last
 
+    def probe(self, m: dict) -> dict:
+        """One server's readiness, asked directly: {ready, ms, schema, error, backoff_s, failures}."""
+        h = self.health.get(m["node_id"], _Health())
+        out = {"failures": h.failures, "backoff_s": max(0.0, round(h.until - self.clock(), 1))}
+        start = time.perf_counter()
+        try:
+            r = self.http.get(m["address"] + "/api/v1/health/ready", timeout=2.0)
+            out["ms"] = round((time.perf_counter() - start) * 1000)
+            body = r.json() if r.content else {}
+            out.update(ready=r.status_code == 200 and body.get("status") == "UP", schema=body.get("schema"), error=None if r.status_code == 200 else f"HTTP {r.status_code}")
+        except (httpx.TransportError, ValueError) as e:
+            out.update(ready=False, ms=None, schema=None, error=type(e).__name__)
+        return out
+
     # ------------------------------------------------------------------------------------------------------------------------ helpers
     def _candidates(self) -> list[dict]:
         now = self.clock()

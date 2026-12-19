@@ -1,0 +1,25 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Cluster · Admin · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("server") }} Cluster</h1>
+  <p class="lead">The Sūci servers this console uses, as it sees them now. Requests are spread over the ready ones; a server that fails is
+    skipped for a short, growing while, and a write is retried elsewhere with the same Idempotency-Key, so it takes effect once.
+    <span class="pill">map epoch {{ status.epoch }}</span>{% if not status.fresh %} <span class="badge b-exp">map not refreshed: no server answered</span>{% endif %}</p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Server</th><th>Address</th><th>Version</th><th>Ready</th><th>Answer</th><th>Schema</th><th>This console</th></tr></thead>
+      <tbody>{% for m in status.members %}<tr>
+        <td><b class="mono">{{ m.node_id }}</b>{% if m.node_id == status.lastServer %} <span class="chip">answered last</span>{% endif %}</td>
+        <td class="mono small">{{ m.address }}</td><td class="mono small">{{ m.version or "" }}</td>
+        <td>{% if m.ready %}<span class="badge b-live">ready</span>{% else %}<span class="badge b-exp">{{ m.error or "not ready" }}</span>{% endif %}</td>
+        <td class="mono small">{{ (m.ms ~ " ms") if m.ms is not none else "—" }}</td>
+        <td class="small">{{ m.schema or "" }}</td>
+        <td class="small">{% if m.backoff_s %}skipped for {{ m.backoff_s }} s ({{ m.failures }} failure{{ "s" if m.failures != 1 }}){% elif m.draining %}draining{% else %}in use{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <p class="muted small">Draining a server, leases and balance arrive with the operations screens. This page reads only.</p>
+</div>
+{% endblock %}

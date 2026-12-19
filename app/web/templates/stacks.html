@@ -1,0 +1,78 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}{{ node.name if node else "Stacks" }} · Stacks · Sūci{% endblock %}
+{% macro rights(y) %}{% for k, label in [("read", "read"), ("write", "add"), ("curate", "curate"), ("manage", "manage")] %}{% if y[k] %}<span class="chip">{{ label }}</span>{% endif %}{% endfor %}{% endmacro %}
+{% block content %}
+<div class="page">
+  {% with base="/stacks", key="under" %}{% include "_crumbs.html" %}{% endwith %}
+  <h1>{{ icon("library") }} {{ node.name if node else "Stacks" }}</h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  {% if node %}<div class="facts">
+    <div><small>Call Number</small><span class="cn">{{ node.callNumber }}</span></div>
+    <div><small>Type</small><span class="badge b-{{ node.type|lower }}">{{ node.type|title }}</span></div>
+    {% if node.type != "VOLUME" %}<div><small>Directly under it</small><b>{{ node.children }}</b></div>{% endif %}
+    {% if node.editions %}<div><small>Editions</small><b>{{ node.editions.count }}</b>{% if node.editions.latestVersion %} <span class="ed">@{{ node.editions.latestVersion }}</span>{% endif %}</div>{% endif %}
+    <div><small>Protection</small><span>{% if node.protection.encryption == "ENVELOPE" %}{{ icon("lock") }} encrypted{% else %}plain{% endif %} ·
+      {% if node.protection.lake == "OBJECT_LOCK" %}Object Lock {{ node.protection.retainDays }} days{% else %}audit trail{% endif %}</span></div>
+    <div><small>You may</small><span>{{ rights(node.you) or "see that it is here" }}</span></div>
+  </div>{% else %}<p class="lead">The Libraries you can reach. A role at a node shows it and what is above it; what you may do there is beside each.</p>{% endif %}
+
+  {% if not node or node.type != "VOLUME" %}<div class="panel">
+    <h2>{% if node %}Under {{ node.name }}{% else %}Libraries{% endif %} · {{ children|length }}{% if more %}+{% endif %}</h2>
+    {% if children %}<table>
+      <thead><tr><th>Name</th><th>Type</th><th>Under it</th><th>Editions</th><th>You may</th></tr></thead>
+      <tbody>{% for n in children %}<tr>
+        <td><a href="/stacks?{{ {'under': n.callNumber}|urlencode }}"><b>{{ n.name }}</b></a><div class="cn small">{{ n.callNumber }}</div></td>
+        <td><span class="badge b-{{ n.type|lower }}">{{ n.type|title }}</span></td>
+        <td class="mono">{{ n.children if n.type != "VOLUME" else "—" }}</td>
+        <td>{% if n.editions and n.editions.latestVersion %}<span class="ed">@{{ n.editions.latestVersion }}</span> <span class="muted small">{{ (n.editions.latestAt or "")[:10] }}</span>{% elif n.type == "VOLUME" %}<span class="muted">—</span>{% endif %}</td>
+        <td>{{ rights(n.you) }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>{% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="/stacks?{{ {'under': under or '', 'after': more}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
+    {% else %}<p class="empty">{% if node %}Nothing under {{ node.name }} that you can see.{% else %}You can reach no Library yet: ask an administrator for a role.{% endif %}</p>{% endif %}
+  </div>{% endif %}
+
+  {% if node and node.type == "VOLUME" %}<div class="grid2">
+    <div class="panel">
+      <h2>Editions · {{ editions|length }}</h2>
+      {% if not node.you.read %}<p class="empty">Reading this Volume needs a reader role here.</p>
+      {% elif editions %}<table>
+        <thead><tr><th>Edition</th><th>Committed</th><th>Visible</th><th>Classification</th><th>Protection</th></tr></thead>
+        <tbody>{% for e in editions %}<tr>
+          <td><span class="ed">@{{ e.version }}</span></td>
+          <td class="mono small nowrap">{{ (e.committedAt or "")[:16]|replace("T", " ") }}</td>
+          <td class="small">{% if e.effectiveAt %}from {{ e.effectiveAt[:10] }}{% endif %}{% if e.expiresAt %} until {{ e.expiresAt[:10] }}{% endif %}{% if not e.effectiveAt and not e.expiresAt %}always{% endif %}</td>
+          <td class="small">{{ e.classification or "" }}</td>
+          <td class="small">{% if e.protection == "ENVELOPE" %}{{ icon("lock") }} encrypted{% else %}plain{% endif %} · signed</td>
+        </tr>{% endfor %}</tbody>
+      </table>{% else %}<p class="empty">No Edition yet.</p>{% endif %}
+    </div>
+    <div>
+      {% if node.you.write %}<form class="panel form" method="post" action="/stacks/upload" enctype="multipart/form-data">
+        <h2>{{ icon("dock") }} Upload a new Edition</h2>
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="under" value="{{ under }}">
+        <label>Document<input class="field" type="file" name="file" required></label>
+        <label>Classification<select class="field" name="classification">{% for c in classes %}<option value="{{ c }}"{% if form.classification == c %} selected{% endif %}>{{ c|title if c else "as the Volume says" }}</option>{% endfor %}</select></label>
+        <label>Visible from (UTC, optional)<input class="field" type="datetime-local" name="effective_at" value="{{ form.effective_at or '' }}"></label>
+        <label>Hidden after (UTC, optional)<input class="field" type="datetime-local" name="expires_at" value="{{ form.expires_at or '' }}"></label>
+        <button class="btn-pill btn-accent" type="submit">{{ icon("dock") }} Upload</button>
+        <p class="muted small">Up to {{ max_mb }} MB here. It becomes Edition @{{ (node.editions.latestVersion or 0) + 1 if node.editions else 1 }}: signed, kept in the lake, never overwritten.</p>
+      </form>
+      {% if recent %}<div class="panel"><h2>Recent uploads here</h2>
+        <ul class="plain">{% for r in recent %}<li><a href="/dock/{{ r.acquisitionId }}"><span class="badge b-{{ r.state|lower }}">{{ r.state|lower }}</span></a>
+          <span class="small">{{ r.acquiredBy }} · <span class="mono">{{ (r.createdAt or "")[:16]|replace("T", " ") }}</span></span></li>{% endfor %}</ul></div>{% endif %}
+      {% else %}<div class="panel"><p class="muted">Adding Editions here needs a writer role at this Volume or above.</p></div>{% endif %}
+    </div>
+  </div>{% endif %}
+
+  {% if kinds and ((node and node.you.manage) or (not node and can_make_library)) %}<form class="panel form form-row" method="post" action="/stacks/new">
+    <h2>Add {% if node %}under {{ node.name }}{% else %}a Library{% endif %}</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="under" value="{{ under or '' }}">
+    <label>Name<input class="field" name="name" required maxlength="200" value="{{ form.name or '' }}" autocomplete="off"></label>
+    <label>Type<select class="field" name="type">{% for k in kinds %}<option value="{{ k }}"{% if form.type == k %} selected{% endif %}>{{ k|title }}</option>{% endfor %}</select></label>
+    <label>Call Number part (optional)<input class="field mono" name="rdn" value="{{ form.rdn or '' }}" placeholder="from the name: ou=… or cn=…"></label>
+    <button class="btn-pill btn-accent" type="submit">Add</button>
+    <p class="muted small">A Volume holds Editions; Wings and Stacks hold other nodes. A name once used by Editions is never given again.</p>
+  </form>{% endif %}
+</div>
+{% endblock %}

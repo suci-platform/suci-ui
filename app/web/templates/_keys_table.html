@@ -1,0 +1,13 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. `keys`, `revoke_base` (POST {base}/{keyId}/revoke). #}
+{% if keys %}<table>
+  <thead><tr><th>Key</th><th>Label</th><th>Issued</th><th>Expires</th><th>Last used</th><th></th></tr></thead>
+  <tbody>{% for k in keys %}<tr>
+    <td class="mono small">{{ k.keyId }}</td><td>{{ k.label }}</td>
+    <td class="small nowrap">{{ k.createdBy }} · <span class="mono">{{ (k.createdAt or "")[:10] }}</span></td>
+    <td class="mono small nowrap">{{ (k.expiresAt or "")[:10] }}</td>
+    <td class="mono small nowrap">{{ (k.lastUsedAt or "never")[:16]|replace("T", " ") }}</td>
+    <td>{% if k.usable %}<form method="post" action="{{ revoke_base }}/{{ k.keyId }}/revoke" onsubmit="return confirm('Revoke {{ k.keyId }}? It stops at once.')">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="tool-btn" type="submit">Revoke</button></form>
+      {% elif k.revokedAt %}<span class="badge b-exp">revoked</span>{% else %}<span class="badge b-exp">expired</span>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>{% else %}<p class="empty">No key.</p>{% endif %}

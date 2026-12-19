@@ -1,0 +1,8 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. A new key's secret, drawn once. #}
+{% if issued %}<div class="panel panel-wait" role="alert">
+  <h2>{{ icon("key") }} The new key, shown this once</h2>
+  <p><code class="secret" id="new-key">{{ issued.token }}</code>
+    <button class="tool-btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('new-key').textContent)">Copy</button></p>
+  <p class="small">{{ issued.note }} It works until <span class="mono">{{ issued.expiresAt[:16]|replace("T", " ") }}</span> UTC. Send it as
+    <span class="mono">Authorization: Bearer …</span>, or give it to <span class="mono">suci-admin</span> as <span class="mono">SUCI_KEY</span>.</p>
+</div>{% endif %}

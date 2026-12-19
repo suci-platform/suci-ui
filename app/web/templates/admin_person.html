@@ -1,0 +1,52 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}{{ p.name }} · People · Admin · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/admin/people">People and groups</a><span aria-hidden="true">›</span><b aria-current="page">{{ p.id }}</b></nav>
+  <h1>{{ icon("agent" if p.kind == "AGENT" else "users" if p.kind == "GROUP" else "user") }} {{ p.name }}</h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  {% include "_key_issued.html" %}
+  <div class="facts">
+    <div><small>Id</small><span class="mono">{{ p.id }}</span></div>
+    <div><small>Kind</small><span class="badge b-{{ p.kind|lower }}">{{ p.kind|lower }}</span></div>
+    <div><small>Library</small><span class="cn">{{ p.library or "the installation" }}</span></div>
+    <div><small>State</small>{% if p.active %}<span class="badge b-live">active</span>{% else %}<span class="badge b-exp">deactivated {{ (p.deactivatedAt or "")[:10] }}</span>{% endif %}</div>
+    <div><small>Last sign-in</small><span class="mono small">{{ (p.lastSignIn or "never")[:16]|replace("T", " ") }}</span></div>
+    <div class="facts-go">{% if not self_ %}<form method="post" action="/admin/people/{{ p.id|urlencode }}/{{ 'deactivate' if p.active else 'activate' }}"
+        {% if p.active %}onsubmit="return confirm('Deactivate {{ p.id }}? Their sessions end and their keys stop at once.')"{% endif %}>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn-pill {{ 'btn-ghost' if p.active else 'btn-accent' }} btn-sm" type="submit">{{ "Deactivate" if p.active else "Reactivate" }}</button></form>{% endif %}</div>
+  </div>
+  <div class="grid2">
+    <div>
+      <div class="panel"><h2>{{ icon("key") }} Roles now · {{ p.roles|length }}</h2>
+        {% if p.roles %}<table><thead><tr><th>Role</th><th>At</th><th>Since</th><th>Granted by</th></tr></thead>
+          <tbody>{% for r in p.roles %}<tr><td><span class="badge b-role">{{ r.role }}</span></td>
+            <td>{% if r.scope %}<a class="cn" href="/admin/roles?{{ {'at': r.scope}|urlencode }}">{{ r.scope }}</a>{% else %}<span class="badge b-platform">whole installation</span>{% endif %}</td>
+            <td class="mono small">{{ (r.validFrom or "")[:10] }}</td><td class="small">{{ r.grantedBy }}</td></tr>{% endfor %}</tbody></table>
+        {% else %}<p class="empty">No role of their own{% if p.groups %}; their groups' roles apply{% endif %}.</p>{% endif %}
+        <p class="muted small">Grant or end roles on <a href="/admin/roles">Roles</a>.</p></div>
+      <div class="panel"><h2>Groups · {{ p.groups|length }}</h2>
+        {% if p.groups %}<p>{% for g in p.groups %}<a class="chip" href="/admin/people/{{ g|urlencode }}">{{ g }}</a> {% endfor %}</p>{% else %}<p class="empty">In no group.</p>{% endif %}</div>
+    </div>
+    <div>
+      {% if p.kind == "GROUP" %}<div class="panel"><h2>Members · {{ p.members|length }}</h2>
+        {% if p.members %}<ul class="plain">{% for m in p.members %}<li><a class="mono" href="/admin/people/{{ m|urlencode }}">{{ m }}</a>
+          <form class="inline" method="post" action="/admin/people/{{ p.id|urlencode }}/members/{{ m|urlencode }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="tool-btn" type="submit">Remove</button></form></li>{% endfor %}</ul>{% else %}<p class="empty">No member.</p>{% endif %}
+        <form class="form form-row" method="post" action="/admin/people/{{ p.id|urlencode }}/members"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Add a member<input class="field mono" name="member" required autocomplete="off" placeholder="an id"></label>
+          <button class="btn-pill btn-accent btn-sm" type="submit">Add</button></form></div>{% endif %}
+    </div>
+  </div>
+  {% if p.kind == "AGENT" or self_ %}<div class="panel panel-keys"><h2>{{ icon("key") }} Keys</h2>
+        {% with keys=p.get("keys", []), revoke_base="/admin/people/" ~ (p.id|urlencode) ~ "/keys" %}{% include "_keys_table.html" %}{% endwith %}
+        {% if p.active %}<form class="form form-row" method="post" action="/admin/people/{{ p.id|urlencode }}/keys"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Label<input class="field" name="label" maxlength="100" placeholder="where it will be used"></label>
+          <label>Days<input class="field" name="days" type="number" min="1" max="{{ 90 if self_ else 365 }}" value="{{ 30 if self_ else 90 }}"></label>
+          <button class="btn-pill btn-accent btn-sm" type="submit">Issue a key</button></form>
+        <p class="muted small">{% if p.kind == "AGENT" %}The agent's Library Card for the API and MCP. It reads only what the agent's roles allow.{% else %}Your own key, for suci-admin and scripts.{% endif %}</p>{% endif %}
+      </div>{% endif %}
+</div>
+{% endblock %}

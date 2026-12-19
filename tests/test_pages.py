@@ -26,8 +26,8 @@ def test_unknown_pages_are_a_proper_page(signed_in, c):
     r = signed_in("priya").get("/no-such-page")
     assert r.status_code == 404 and "Nothing here" in r.text and "<html" in r.text
     assert c.get("/no-such-page").status_code == 404
-    r = c.get("/admin/people", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/login?next=/admin/people"
+    r = c.get("/admin/access", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/login?next=/admin/access"
 
 
 def test_my_account_shows_what_the_server_says(signed_in, c):

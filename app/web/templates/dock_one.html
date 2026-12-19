@@ -1,0 +1,28 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Upload · Receiving Dock · Sūci{% endblock %}
+{% block content %}
+<div class="page" id="acq" data-id="{{ a.acquisitionId }}" data-state="{{ a.state }}">
+  {% with base="/stacks", key="under" %}{% include "_crumbs.html" %}{% endwith %}
+  <h1>{{ icon("dock") }} Upload to {{ crumbs[-1].label if crumbs else a.volume }}</h1>
+  <div class="facts">
+    <div><small>State</small><span class="badge b-{{ a.state|lower }}" id="acq-state">{{ a.state|lower }}</span></div>
+    <div><small>Edition</small><span class="ed" id="acq-edition">{{ ("@" ~ a.edition.rsplit("@", 1)[-1]) if a.edition else "—" }}</span></div>
+    <div><small>By</small><span>{{ a.acquiredBy }}</span></div>
+    <div><small>Started</small><span class="mono small">{{ (a.createdAt or "")[:19]|replace("T", " ") }}</span></div>
+    <div class="facts-go"><a class="btn-pill btn-ghost btn-sm" href="/stacks?{{ {'under': a.volume}|urlencode }}">{{ icon("library") }} The Volume</a>
+      <a class="btn-pill btn-ghost btn-sm" href="/dock">All uploads</a></div>
+  </div>
+  {% if a.error %}<p class="notice notice-err" id="acq-error">{{ a.error }}</p>{% endif %}
+  <div class="panel">
+    <h2>Steps</h2>
+    <ol class="timeline" id="acq-steps">{% for s in a.steps %}<li class="t-{{ s.state|lower }}" data-step="{{ s.step }}">
+      <b>{{ s.step|replace("_", " ")|title }}</b> <span class="badge b-{{ s.state|lower }}">{{ s.state|lower }}</span>
+      {% if s.node %}<span class="muted small">on {{ s.node }}</span>{% endif %}{% if s.doneAt %} <span class="mono small">{{ s.doneAt[11:19] }}</span>{% endif %}
+      {% if s.planned %}<span class="muted small">arrives in Sprint {{ s.planned|replace("S", "") }}</span>{% endif %}
+    </li>{% endfor %}</ol>
+    <p class="muted small" id="acq-follow"{% if a.state != "RUNNING" %} hidden{% endif %}>Following its progress…</p>
+  </div>
+</div>
+<script src="/static/js/suci_dock.js" defer></script>
+{% endblock %}

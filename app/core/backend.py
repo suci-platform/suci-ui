@@ -27,9 +27,9 @@ class BackendClient:
         self.last_node: str | None = None
 
     # ------------------------------------------------------------------------------------------------------------------------- calls
-    def _send(self, method: str, path: str, ident, **kw):
+    def _send(self, method: str, path: str, ident, headers_extra: dict | None = None, **kw):
         try:
-            r = self.cluster.request(method, API + path, headers=ident.headers(), **kw)
+            r = self.cluster.request(method, API + path, headers={**ident.headers(), **(headers_extra or {})}, **kw)
         except NoServerAvailable as e:
             raise BackendError(503, "SUC-5003", "no Sūci server is reachable") from e
         self.last_node = r.headers.get("Suci-Node") or self.last_node
@@ -103,6 +103,77 @@ class BackendClient:
 
     def admin_audit(self, ident, days: int = 7, privileged: bool = False) -> dict:
         return self._get("/admin/audit", ident, params={"days": days, "privileged": str(privileged).lower()})
+
+    # ----------------------------------------------------------------------------------------------------------------------- stacks
+    def stacks(self, ident, under: str | None = None, after: str | None = None) -> dict:
+        """What sits under a node (the Libraries, without one) that this person can see, with what they may do at each."""
+        params = {k: v for k, v in (("under", under), ("after", after)) if v}
+        return self._get("/stacks", ident, params=params or None)
+
+    def create_node(self, ident, parent: str, rdn: str, type_: str, name: str | None) -> dict:
+        return self._send("POST", "/stacks", ident, json={"parent": parent, "rdn": rdn, "type": type_, "name": name or None})
+
+    def rename_node(self, ident, node: str, name: str) -> dict:
+        return self._send("PATCH", "/stacks", ident, json={"node": node, "name": name})
+
+    def upload(self, ident, volume: str, file_name: str, content: bytes, content_type: str | None, classification: str | None = None,
+               effective_at: str | None = None, expires_at: str | None = None) -> dict:
+        """A new Edition of a Volume, through the Receiving Dock: {acquisitionId, cardId, edition, ...}."""
+        params = {k: v for k, v in (("volume", volume), ("fileName", file_name), ("classification", classification), ("effectiveAt", effective_at),
+                                    ("expiresAt", expires_at)) if v}
+        return self._send("POST", "/acquisitions", ident, params=params, content=content,
+                          headers_extra={"Content-Type": content_type or "application/octet-stream"})
+
+    def editions(self, ident, volume: str) -> list:
+        return self._get("/editions", ident, params={"volume": volume}) or []
+
+    # ------------------------------------------------------------------------------------------------------------------------- dock
+    def acquisitions(self, ident, volume: str | None = None, limit: int = 50) -> list:
+        """Mine, newest first; or a Volume's (for those who write there)."""
+        params = {"limit": limit, **({"volume": volume} if volume else {})}
+        return self._get("/acquisitions", ident, params=params) or []
+
+    def acquisition(self, ident, acquisition_id: str) -> dict:
+        return self._get(f"/acquisitions/{quote(acquisition_id, safe='')}", ident)
+
+    # ----------------------------------------------------------------------------------------------------------------------- people
+    def people(self, ident, q: str | None = None, kind: str | None = None) -> list:
+        params = {k: v for k, v in (("q", q), ("kind", kind)) if v}
+        return self._get("/admin/people", ident, params=params or None) or []
+
+    def person(self, ident, principal: str) -> dict:
+        return self._get(f"/admin/people/{quote(principal, safe='')}", ident)
+
+    def add_person(self, ident, principal: str, kind: str, name: str, library: str | None) -> dict:
+        return self._send("POST", "/admin/people", ident, json={"id": principal, "kind": kind, "name": name, "library": library or None})
+
+    def set_active(self, ident, principal: str, active: bool) -> dict:
+        return self._send("POST", f"/admin/people/{quote(principal, safe='')}/{'activate' if active else 'deactivate'}", ident)
+
+    def add_member(self, ident, group: str, member: str) -> dict:
+        return self._send("POST", f"/admin/people/{quote(group, safe='')}/members", ident, json={"member": member})
+
+    def remove_member(self, ident, group: str, member: str) -> dict:
+        return self._send("DELETE", f"/admin/people/{quote(group, safe='')}/members/{quote(member, safe='')}", ident)
+
+    def issue_key(self, ident, principal: str, label: str | None, days: int | None) -> dict:
+        """A new access key: the answer carries the secret, once."""
+        return self._send("POST", f"/admin/people/{quote(principal, safe='')}/keys", ident, json={"label": label or None, "days": days})
+
+    def revoke_key(self, ident, principal: str, key_id: str) -> dict:
+        return self._send("POST", f"/admin/people/{quote(principal, safe='')}/keys/{quote(key_id, safe='')}/revoke", ident)
+
+    def cluster_status(self) -> dict:
+        """For Admin > Cluster: the map as this console sees it, and each server's readiness now (asked directly, not balanced)."""
+        try:
+            self.cluster.refresh()
+            fresh = True
+        except NoServerAvailable:
+            fresh = False
+        rows = []
+        for m in self.cluster.members:
+            rows.append({**m, **self.cluster.probe(m)})
+        return {"epoch": self.cluster.epoch, "fresh": fresh, "members": rows, "lastServer": self.last_node}
 
     def cluster_view(self) -> dict:
         """For the top bar: which server answered last and how many are live."""

@@ -1,0 +1,24 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Receiving Dock · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("dock") }} Receiving Dock</h1>
+  <p class="lead">Your uploads, newest first. Each one is received, checked, extracted, signed and kept; any server may take a step, and
+    none is done twice. Upload from a Volume in <a href="/stacks">Stacks</a>.
+    {% for s, n in counts.items() %}{% if n %}<span class="badge b-{{ s|lower }}">{{ n }} {{ s|lower }}</span> {% endif %}{% endfor %}</p>
+  <div class="panel">
+    {% if rows %}<table>
+      <thead><tr><th>Volume</th><th>Edition</th><th>State</th><th>Steps</th><th>Started</th><th>Finished</th></tr></thead>
+      <tbody>{% for r in rows %}<tr>
+        <td><a href="/stacks?{{ {'under': r.volume}|urlencode }}"><b>{{ r.volume.split(",")[0].split("=", 1)[-1] }}</b></a><div class="cn small">{{ r.volume }}</div></td>
+        <td>{% if r.edition %}<span class="ed">@{{ r.edition.rsplit("@", 1)[-1] }}</span>{% endif %}</td>
+        <td><a href="/dock/{{ r.acquisitionId }}"><span class="badge b-{{ r.state|lower }}">{{ r.state|lower }}</span></a>{% if r.error %}<div class="small err">{{ r.error }}</div>{% endif %}</td>
+        <td class="steps">{% for s in r.steps %}<span class="step s-{{ s.state|lower }}" title="{{ s.step }}: {{ s.state|lower }}"></span>{% endfor %}</td>
+        <td class="mono small nowrap">{{ (r.createdAt or "")[:19]|replace("T", " ") }}</td>
+        <td class="mono small nowrap">{{ (r.finishedAt or "")[:19]|replace("T", " ") }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>{% else %}<p class="empty">Nothing yet. Open a Volume in <a href="/stacks">Stacks</a> and upload a document.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
