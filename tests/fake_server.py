@@ -19,7 +19,7 @@ PROFILES = {
     "priya": {"username": "priya", "displayName": "Priya Raman", "kind": "USER", "roles": ["reader"], "powers": ["content.read"],
               "admin": False, "mustChangePassword": False},
     "root": {"username": "root", "displayName": "Platform Admin", "kind": "USER", "roles": ["admin"],
-             "powers": ["acl.manage", "role.assign"], "admin": True, "mustChangePassword": False},
+             "powers": ["acl.manage", "directory.manage", "role.assign"], "admin": True, "mustChangePassword": False},
 }
 PASSWORDS = {"priya": "priya-long-password", "root": "root-long-password!"}
 LIBRARY = {"label": "Library", "items": [{"href": "/stacks", "icon": "library", "label": "Stacks", "note": "Browse", "separator": False},
@@ -193,13 +193,14 @@ class FakeSuciServer:
         return refuse(404, "SUC-1004", "no such endpoint")
 
     # ----------------------------------------------------------------------------------------------------- stacks, dock, editions
-    NODES = {"o=Bank": ("LIBRARY", "Bank"), "ou=Risk,o=Bank": ("WING", "Risk"), "cn=Credit Policy,ou=Risk,o=Bank": ("VOLUME", "Credit Policy")}
+    NODES = {"o=Bank": ("LIBRARY", "Bank"), "ou=Risk,o=Bank": ("STACK", "Risk"), "cn=Credit Policy,ou=Risk,o=Bank": ("VOLUME", "Credit Policy")}
 
     def _node(self, cn, user):
         type_, name = self.NODES[cn]
         root = user == "root"
         m = {"callNumber": cn, "name": name, "type": type_, "children": sum(1 for k in self.NODES if k.endswith("," + cn) and k.count(",") == cn.count(",") + 1),
              "you": {"read": True, "write": root, "curate": root, "manage": root},
+             "mayHold": {"LIBRARY": ["WING"], "WING": ["WING", "STACK"], "STACK": ["STACK", "VOLUME"], "VOLUME": []}[type_],
              "protection": {"encryption": "ENVELOPE", "lake": "OBJECT_LOCK", "retainDays": 2555}}
         if type_ == "VOLUME":
             m["editions"] = {"count": 2, "latestVersion": 2, "latestAt": "2027-02-01T00:00:00Z"}

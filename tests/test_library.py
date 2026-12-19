@@ -24,6 +24,18 @@ def test_browsing_shows_what_the_server_says_with_what_you_may_do(signed_in):
     assert s.get("/stacks", params={"under": "ou=Nowhere,o=Bank"}).status_code == 404
 
 
+def test_a_library_can_be_added_by_whoever_manages_the_directory(signed_in):
+    assert "Add a Library" in signed_in("root").get("/stacks").text
+    assert "Add a Library" not in signed_in("priya").get("/stacks").text
+
+
+def test_only_what_the_server_allows_is_offered(signed_in):
+    s = signed_in("root")
+    lib = s.get("/stacks", params={"under": "o=Bank"}).text.split('action="/stacks/new"')[1].split("</select>")[0]
+    assert '<option value="WING"' in lib and "VOLUME" not in lib, "a Library holds Wings only"
+    assert "VOLUME" in s.get("/stacks", params={"under": "ou=Risk,o=Bank"}).text.split('action="/stacks/new"')[1].split("</select>")[0]
+
+
 def test_adding_a_node_names_it_from_its_name(server, signed_in):
     s = signed_in("root")
     token = csrf_of(s.get("/stacks", params={"under": "ou=Risk,o=Bank"}).text)

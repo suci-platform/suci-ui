@@ -22,7 +22,6 @@ from app.routes.common import page
 router = APIRouter()
 
 MAX_UPLOAD = 100 * 1024 * 1024          # the console's own limit for one upload through the browser (larger files: the API or suci-admin)
-CHILD = {None: ["LIBRARY"], "LIBRARY": ["WING", "STACK", "VOLUME"], "WING": ["WING", "STACK", "VOLUME"], "STACK": ["STACK", "VOLUME"], "VOLUME": []}
 ATTR = {"LIBRARY": "o", "WING": "ou", "STACK": "ou", "VOLUME": "cn"}
 DONE = {"created": "Created.", "uploaded": "Received: the Dock is taking it in. It appears here when it is done."}
 CLASSES = ["", "PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
@@ -58,11 +57,11 @@ def _stacks(request: Request, who, under: str | None, notice: str | None = None,
                 recent = backend.acquisitions(who, under, 10)
             except BackendError:
                 recent = []
-    kinds = CHILD.get(node["type"] if node else None, [])
+    kinds = node.get("mayHold", []) if node else ["LIBRARY"]       # what may go here: the server's rule, never the console's
     return page(request, "stacks.html", who, status_code=status_code, under=under, node=node, children=model.get("children", []),
                 more=model.get("next"), crumbs=crumbs(under), editions=editions, recent=recent, kinds=kinds, classes=CLASSES,
                 csrf=request.app.state.auth.csrf(who), notice=notice or DONE.get(request.query_params.get("done", "")), form=form or {},
-                max_mb=MAX_UPLOAD // (1024 * 1024), can_make_library=("*" in (who.powers or ())))
+                max_mb=MAX_UPLOAD // (1024 * 1024), can_make_library=bool({"*", "directory.manage"} & set(who.powers or ())))
 
 
 @router.get("/stacks", response_class=HTMLResponse)

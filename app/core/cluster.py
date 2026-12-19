@@ -63,6 +63,8 @@ class ClusterClient:
     seeds: list[str]
     zone: str | None = None
     attempts: int = 3
+    in_flight_wait: float = 30.0          # how long a write waits for a retry that a dead node's claim holds (409 + Retry-After)
+    sleep: callable = time.sleep
     transport: httpx.BaseTransport | None = None
     clock: callable = time.monotonic
     rng: random.Random = field(default_factory=random.Random)
@@ -99,6 +101,17 @@ class ClusterClient:
         headers = dict(kw.pop("headers", {}) or {})
         if method.upper() != "GET":
             headers.setdefault("Idempotency-Key", str(uuid.uuid4()))
+        deadline = self.clock() + self.in_flight_wait
+        while True:
+            r = self._attempt(method, path, affinity, headers, kw)
+            # The same write is still "running" on a server that died: the cluster sees it gone within three heartbeats, and then
+            # this same key takes over. Wait and ask again; never with a new key, which could apply the write twice.
+            if (r.status_code == 409 and "Idempotency-Key" in headers and r.headers.get("Retry-After") and self.clock() < deadline):
+                self.sleep(min(float(r.headers.get("Retry-After") or 1), 2.0))
+                continue
+            return r
+
+    def _attempt(self, method: str, path: str, affinity, headers: dict, kw: dict) -> httpx.Response:
         tried: set[str] = set()
         last = None
         for _ in range(self.attempts):

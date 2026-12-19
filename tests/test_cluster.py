@@ -103,3 +103,36 @@ def test_reports_when_every_server_is_gone():
     fc.down.update({"s1", "s2", "s3"})
     with pytest.raises(NoServerAvailable):
         c.request("GET", "/x")
+
+
+def test_a_write_held_by_a_dead_server_waits_then_takes_over_with_the_same_key():
+    """The first try died with its server; the survivors answer 409 + Retry-After until the cluster sees it gone, then run it."""
+    fc = FakeCluster()
+    keys, answers = [], iter([409, 409, 201])
+
+    def handler(request):
+        if request.url.path == "/api/v1/cluster":
+            return fc.handler(request)
+        keys.append(request.headers["Idempotency-Key"])
+        code = next(answers)
+        return httpx.Response(code, headers={"Retry-After": "1"} if code == 409 else {}, json={})
+    slept = []
+    c = ClusterClient(seeds=["http://s1"], transport=httpx.MockTransport(handler), rng=random.Random(7), sleep=slept.append)
+    c.refresh()
+    r = c.request("POST", "/api/v1/acquisitions", content=b"x")
+    assert r.status_code == 201 and len(set(keys)) == 1 and len(keys) == 3, "the same key every time"
+    assert slept == [1.0, 1.0]
+
+
+def test_a_write_still_running_is_not_waited_on_forever():
+    t = [0.0]
+    def handler(request):
+        if request.url.path == "/api/v1/cluster":
+            return httpx.Response(200, json={"epoch": 1, "members": [{"node_id": "s1", "address": "http://s1"}]})
+        return httpx.Response(409, headers={"Retry-After": "1"}, json={})
+    def sleep(s):
+        t[0] += s
+    c = ClusterClient(seeds=["http://s1"], transport=httpx.MockTransport(handler), clock=lambda: t[0], sleep=sleep, in_flight_wait=10)
+    c.refresh()
+    assert c.request("POST", "/api/v1/stacks", json={}).status_code == 409 and t[0] >= 10
+    assert c.request("GET", "/api/v1/stacks").status_code == 409, "reads are never retried this way"
