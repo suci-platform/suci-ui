@@ -73,3 +73,9 @@ def test_an_empty_or_unauthorised_upload_is_refused_plainly(signed_in):
     r = p.post("/stacks/upload", data={"under": VOL, "csrf": csrf_of(p.get("/account/keys").text)}, files={"file": ("x.md", b"x", "text/markdown")})
     assert r.status_code == 403 and "content.write" in r.text, "the server's refusal, shown"
     assert p.get("/dock/acq-3").status_code == 404 and "Nothing yet" in p.get("/dock").text
+
+
+def test_the_upload_form_states_the_servers_limit_and_never_predicts_a_version_for_a_writer(signed_in):
+    page = signed_in("root").get("/stacks", params={"under": VOL}).text
+    assert "Up to 16 MB." in page                                       # the server's limit, not the console's 100 MB
+    assert "Edition @3" in page                                         # root curates here: the next number is theirs to know

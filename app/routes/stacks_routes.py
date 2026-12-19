@@ -61,7 +61,7 @@ def _stacks(request: Request, who, under: str | None, notice: str | None = None,
     return page(request, "stacks.html", who, status_code=status_code, under=under, node=node, children=model.get("children", []),
                 more=model.get("next"), crumbs=crumbs(under), editions=editions, recent=recent, kinds=kinds, classes=CLASSES,
                 csrf=request.app.state.auth.csrf(who), notice=notice or DONE.get(request.query_params.get("done", "")), form=form or {},
-                max_mb=MAX_UPLOAD // (1024 * 1024), can_make_library=bool({"*", "directory.manage"} & set(who.powers or ())))
+                max_mb=_max_mb(node), can_make_library=bool({"*", "directory.manage"} & set(who.powers or ())))
 
 
 @router.get("/stacks", response_class=HTMLResponse)
@@ -85,6 +85,13 @@ def new_node(request: Request, name: str = Form(...), type: str = Form(...), rdn
     except BackendError as e:
         return _stacks(request, who, under or None, e.detail, e.status if 400 <= e.status < 600 else 502, form)
     return RedirectResponse("/stacks?" + urlencode({"under": made["callNumber"], "done": "created"}), status_code=303)
+
+
+def _max_mb(node) -> float:
+    """The largest upload offered here: the server's limit for this Volume, and never above the console's own."""
+    limit = min(int((node or {}).get("maxUploadBytes") or MAX_UPLOAD), MAX_UPLOAD)
+    mb = limit / (1024 * 1024)
+    return int(mb) if mb >= 1 else round(mb, 2)
 
 
 @router.post("/stacks/upload")

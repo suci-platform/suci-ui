@@ -204,6 +204,8 @@ class FakeSuciServer:
              "protection": {"encryption": "ENVELOPE", "lake": "OBJECT_LOCK", "retainDays": 2555}}
         if type_ == "VOLUME":
             m["editions"] = {"count": 2, "latestVersion": 2, "latestAt": "2027-02-01T00:00:00Z"}
+            if root:
+                m["maxUploadBytes"] = 16 * 1024 * 1024
         return m
 
     def library(self, req, method, path, user, refuse, hdr):
