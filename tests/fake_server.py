@@ -111,7 +111,7 @@ class FakeSuciServer:
             h.update(resolvedAt="2027-03-03T10:00:00Z", resolvedBy=user, note=None)
             return ok({"resolution": "REVALIDATED"})
         if len((body.get("reason") or "").strip()) < 10:
-            return refuse(400, "SUC-1002", "the reason must be at least 10 characters")
+            return refuse(400, "SUC-1000", "the reason must be at least 10 characters")
         if action == "release" and h["acquirer"] == user:
             return refuse(403, "SUC-1003", "you uploaded this Edition, so someone else must release it")
         h["resolution"] = "RELEASED" if action == "release" else "WITHDRAWN"
@@ -150,17 +150,17 @@ class FakeSuciServer:
         self.graph_calls.append(body)
         q = body.get("query", "")
         if body.get("graphs", "editions") not in ("editions", "domain", "all"):
-            return refuse(400, "SUC-1002", "graphs must be editions, domain or all")
+            return refuse(400, "SUC-1000", "graphs must be editions, domain or all")
         if not 1 <= body.get("limit", 1000) <= 10000:
-            return refuse(400, "SUC-1002", "limit must be between 1 and 10000")
+            return refuse(400, "SUC-1000", "limit must be between 1 and 10000")
         if not 1 <= body.get("timeoutMs", 10000) <= 30000:
-            return refuse(400, "SUC-1002", "timeoutMs must be between 1 and 30000")
+            return refuse(400, "SUC-1000", "timeoutMs must be between 1 and 30000")
         if body.get("under") and body["under"] not in self.NODES:
             return refuse(404, "SUC-1004", f"there is no node {body['under']}")
         if "BAD" in q:
-            return refuse(400, "SUC-1002", "this query does not parse: line 1, column 5")
+            return refuse(400, "SUC-1000", "this query does not parse: line 1, column 5")
         if "MINUS" in q:
-            return refuse(400, "SUC-1002", "this operator is not supported: MINUS")
+            return refuse(400, "SUC-1000", "this operator is not supported: MINUS")
         if "BOOM" in q:
             return httpx.Response(500, json={"code": "SUC-5000", "detail": "the query failed; ask an administrator and quote the query id", "queryId": "q-77"}, headers=hdr)
         if "BUSY" in q:
@@ -212,7 +212,7 @@ class FakeSuciServer:
         if action == "approve" and self.stale:
             return refuse(409, "SUC-1009", "STALE: the access changed since this was proposed; propose it again")
         if action == "reject" and len((body.get("reason") or "").strip()) < 10:
-            return refuse(400, "SUC-1002", "the reason must be at least 10 characters")
+            return refuse(400, "SUC-1000", "the reason must be at least 10 characters")
         c["state"] = {"approve": "APPLIED", "reject": "REJECTED", "withdraw": "WITHDRAWN"}[action]
         return ok({"state": c["state"]})
 
@@ -258,7 +258,7 @@ class FakeSuciServer:
                 b = json.loads(req.content)
                 iri = b["versionIri"]
             except (ValueError, KeyError, TypeError):
-                return refuse(400, "SUC-1002", "the bundle is not a suci-ontology-bundle/1: versionIri is missing")
+                return refuse(400, "SUC-1000", "the bundle is not a suci-ontology-bundle/1: versionIri is missing")
             old = self.editions_db.get(iri)
             if old and old["owl"] != b.get("owl"):
                 return refuse(409, "SUC-1009", f"{iri} is published already with different content")
