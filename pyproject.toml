@@ -20,7 +20,7 @@ test = ["pytest>=8", "httpx>=0.27"]
 
 [tool.uv.sources]
 # the look and feel come from Drishti Rachana and Drishti Elements, used from their release tag, never copied
-drishti-rachana = { git = "https://github.com/drishti-platform/drishti-rachana", tag = "v1.6.1", subdirectory = "python" }
+drishti-rachana = { git = "https://github.com/drishti-platform/drishti-rachana", tag = "v1.10.0", subdirectory = "python" }
 
 [build-system]
 requires = ["hatchling>=1.18"]

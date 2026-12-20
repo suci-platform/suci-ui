@@ -16,3 +16,13 @@ def test_the_page_paints_with_rachana(c):
 def test_the_data_protocol_serves_the_table(c):
     r = c.get("/suci/data/tables/shelves/rows")
     assert r.status_code == 200 and "Model Risk" in r.text
+
+
+def test_the_page_loads_elements_4_2_0_from_rachana_1_10(c):
+    import re
+    from drishti_rachana.assets import ELEMENTS_VERSION
+    assert ELEMENTS_VERSION == "4.2.0"
+    html = c.get("/suci/page/reading-room").text
+    paths = re.findall(r"""(?:src|href)=["']([^"']*drishti-elements[^"']*)["']""", html)
+    assert paths and all(f"drishti-elements/{ELEMENTS_VERSION}/" in p for p in paths), paths
+    assert c.get(paths[0]).status_code == 200

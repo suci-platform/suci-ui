@@ -62,8 +62,8 @@ wheels = [
 
 [[package]]
 name = "drishti-rachana"
-version = "1.6.1"
-source = { git = "https://github.com/drishti-platform/drishti-rachana?subdirectory=python&tag=v1.6.1#7a9dd3d332db43795fae52ea816b812c57109b05" }
+version = "1.10.0"
+source = { git = "https://github.com/drishti-platform/drishti-rachana?subdirectory=python&tag=v1.10.0#18db71cef19ede7fcc69b661224ebda9dc53b0ed" }
 
 [package.optional-dependencies]
 fastapi = [
@@ -555,7 +555,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "drishti-rachana", extras = ["fastapi"], git = "https://github.com/drishti-platform/drishti-rachana?subdirectory=python&tag=v1.6.1" },
+    { name = "drishti-rachana", extras = ["fastapi"], git = "https://github.com/drishti-platform/drishti-rachana?subdirectory=python&tag=v1.10.0" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'test'", specifier = ">=0.27" },

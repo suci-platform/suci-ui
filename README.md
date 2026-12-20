@@ -3,7 +3,7 @@
 product: Sūci UI
 summary: The Sūci user interface. A FastAPI back-end-for-frontend serving Rachana Sutras, painted by Drishti Elements.
 python: ">=3.12 (uv)"
-depends-on: [Drishti Rachana v1.6.1 (and through it Drishti Elements), Sūci Server]
+depends-on: [Drishti Rachana v1.10.0 (and through it Drishti Elements 4.2.0), Sūci Server]
 status: Sprint 0 skeleton
 licence: proprietary (LICENSE)
 ---
