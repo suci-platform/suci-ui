@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page">
   <h1>{{ icon("search") }} Search</h1>
-  <p class="lead">Search the passages of what you may read. Results match by word and, where the server is set up for it, by meaning, and are grouped by Edition.</p>
+  <p class="lead">Search the passages of what you may read. Results match by word and, where the server is set up for it, by meaning and by banking concept, and are grouped by Edition.</p>
   {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
 
   <div class="panel form"><h2>Search</h2>
@@ -33,7 +33,7 @@
       <div style="margin:0 16px 12px">
         {% if p.heading %}<div><b>{{ p.heading }}</b></div>{% endif %}
         <p style="margin:2px 0">{% for text, hit in p.pieces %}{% if hit %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</p>
-        {% if p.ranks %}<p class="muted small">{% if p.ranks.lexical is not none and p.ranks.lexical is defined %}Word match: no. {{ p.ranks.lexical }}{% endif %}{% if p.ranks.vector is defined and p.ranks.vector is not none %}{% if p.ranks.lexical is defined and p.ranks.lexical is not none %} · {% endif %}Meaning match: no. {{ p.ranks.vector }}{% endif %}</p>{% endif %}
+        {% if p.ranks %}<p class="muted small">{% set sep = joiner(" · ") %}{% for key, name in (("lexical", "Word match"), ("vector", "Meaning match"), ("graph", "Concept match")) %}{% if p.ranks[key] %}{{ sep() }}{{ name }}: no. {{ p.ranks[key] }}{% endif %}{% endfor %}</p>{% endif %}
       </div>
       {% endfor %}
     </div>
