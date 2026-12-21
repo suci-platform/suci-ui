@@ -1,0 +1,110 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Access explorer · Sūci{% endblock %}
+{% macro lines(o) %}
+  {% if o.chains %}<ul>{% for c in o.chains %}<li>{{ c.line }}{% if c.changeId %} <span class="muted small mono">change {{ c.changeId }}</span>{% endif %}</li>{% endfor %}</ul>
+  {% if o.moreChains %}<p class="muted small">There are more lines than shown.</p>{% endif %}
+  {% else %}<p class="muted small">Nothing grants it here.</p>{% endif %}
+{% endmacro %}
+{% macro asof(f) %}
+  <label>As of (optional)<input class="field mono" name="validAt" value="{{ f.validAt }}" placeholder="2027-03-01T00:00:00Z"></label>
+  <label>As known at (optional)<input class="field mono" name="knownAt" value="{{ f.knownAt }}" placeholder="2027-03-01T00:00:00Z"></label>
+{% endmacro %}
+{% macro perm(f, permissions) %}
+  <label>Permission<select class="field" name="permission">{% for p in permissions %}<option value="{{ p }}"{% if f.permission == p %} selected{% endif %}>{{ p|title }}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("shield") }} Access explorer</h1>
+  <p class="lead">Ask why someone can or cannot reach a node, who can reach it, or what someone can reach. The answer comes from the same rules that enforce access.</p>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+
+  {% if answer is defined and answer %}
+  <div class="panel"><h2>{% if asked == "why" %}Why{% elif asked == "who" %}Who{% else %}What{% endif %} · {{ answer.permission|title }} · as of {{ answer.validAt }}, known at {{ answer.knownAt }}</h2>
+    <div style="margin:0 16px 12px">
+    {% if asked == "why" %}
+      <p><b>{{ "Allowed" if answer.decision == "ALLOWED" else "Not allowed" }}:</b> {{ answer.principal }} {{ "may" if answer.decision == "ALLOWED" else "may not" }} {{ answer.permission|lower }} at {{ answer.node }}.
+        {% if answer.principalActive is defined and not answer.principalActive %}This person is not active.{% endif %}</p>
+      {% if answer.edition %}<p>The Edition is {{ answer.edition.state|lower }}.</p>{% endif %}
+      {% if answer.deniedBy %}<p><b>Refused by:</b> {{ answer.deniedBy.line }}</p>{% endif %}
+      {{ lines(answer) }}
+      {% if answer.agent %}<h3>Agent</h3><p>Acts for {{ answer.agent.people|join(", ") }}{% if not answer.agent.allActive %}; not all of them are active{% endif %}. It may do only what they all may.</p>
+        {% for m in answer.agent.intersection or [] %}<p><b>{{ m.principal }}</b>: {{ "allowed" if m.decision == "ALLOWED" else "not allowed" }}</p>{{ lines(m) }}{% endfor %}{% endif %}
+    {% elif asked == "who" %}
+      <p>Who may {{ answer.permission|lower }} at {{ answer.node }}{% if answer.group %}, the members of {{ answer.group }}{% endif %}:</p>
+      {% if answer.holders %}<table><thead><tr><th>Who</th><th>Kind</th><th>Why</th></tr></thead><tbody>
+        {% for h in answer.holders %}<tr><td><b>{{ h.name or h.principal }}</b><div class="cn small">{{ h.principal }}{% if not h.active %} · not active{% endif %}</div></td>
+          <td><span class="badge">{{ h.kind|title }}</span></td>
+          <td>{{ lines(h) }}{% if h.expandable %}<a class="btn-pill btn-ghost btn-sm" href="/admin/access?{{ {'ask': 'who', 'node': answer.node, 'permission': answer.permission, 'group': h.principal}|urlencode }}">Show its members</a>{% endif %}</td></tr>{% endfor %}
+      </tbody></table>
+      {% if answer.next %}<p><a class="btn-pill btn-ghost btn-sm" href="/admin/access?{{ {'ask': 'who', 'node': answer.node, 'permission': answer.permission, 'group': answer.group or '', 'after': answer.next}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
+      {% else %}<p class="empty">No one.</p>{% endif %}
+    {% else %}
+      <p>What {{ answer.principal }} may {{ answer.permission|lower }}{% if answer.under %} under {{ answer.under }}{% endif %}:</p>
+      {% for n in answer.allowed %}<h3>Allowed: {{ n.node }}</h3>{{ lines(n) }}{% endfor %}
+      {% for n in answer.denied %}<h3>Refused: {{ n.node }}</h3>{{ lines(n) }}{% endfor %}
+      {% if not answer.allowed and not answer.denied %}<p class="empty">Nothing.</p>{% endif %}
+      {% if answer.next %}<p><a class="btn-pill btn-ghost btn-sm" href="/admin/access?{{ {'ask': 'what', 'principal': answer.principal, 'permission': answer.permission, 'under': answer.under or '', 'after': answer.next}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
+    {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="panel form"><h2>Why can this person (or not) reach a node?</h2>
+    <form method="get" action="/admin/access" style="padding:0 16px 12px"><input type="hidden" name="ask" value="why">
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <label>Person, group or agent<input class="field mono" name="principal" value="{{ form.principal }}" required></label>
+        <label>Node (Call Number)<input class="field mono" name="node" value="{{ form.node }}"></label>
+        <label>or Edition id<input class="field mono" name="edition" value="{{ form.edition }}"></label>
+        {{ perm(form, permissions) }}{{ asof(form) }}
+      </div><p><button class="btn-pill btn-accent" type="submit">Explain</button></p></form></div>
+
+  <div class="panel form"><h2>Who can reach a node?</h2>
+    <form method="get" action="/admin/access" style="padding:0 16px 12px"><input type="hidden" name="ask" value="who">
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <label>Node (Call Number)<input class="field mono" name="node" value="{{ form.node }}" required></label>
+        <label>Only the members of (group, optional)<input class="field mono" name="group" value="{{ form.group }}"></label>
+        {{ perm(form, permissions) }}{{ asof(form) }}
+      </div><p><button class="btn-pill btn-accent" type="submit">List</button></p></form></div>
+
+  <div class="panel form"><h2>What can this person reach?</h2>
+    <form method="get" action="/admin/access" style="padding:0 16px 12px"><input type="hidden" name="ask" value="what">
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <label>Person, group or agent (blank: you)<input class="field mono" name="principal" value="{{ form.principal }}"></label>
+        <label>Under (Call Number, optional)<input class="field mono" name="under" value="{{ form.under }}"></label>
+        {{ perm(form, permissions) }}{{ asof(form) }}
+      </div><p><button class="btn-pill btn-accent" type="submit">Show</button></p></form></div>
+
+  <div class="panel form"><h2>Search at a node</h2>
+    <form method="get" action="/admin/access" style="padding:0 16px 12px">
+      <label>Node (Call Number)<input class="field mono" name="index" value="{{ index_node or '' }}" required></label>
+      <p><button class="btn-pill btn-ghost" type="submit">Check whether search is on</button></p></form>
+    {% if index_error %}<p class="notice" role="alert" style="margin:0 16px 12px">{{ index_error }}</p>{% endif %}
+    {% if indexing %}
+    <div style="margin:0 16px 12px">
+      {% if indexing.indexed %}
+      <p>Search is on at {{ indexing.node }}.</p>
+      <form method="post" action="/admin/access/indexing">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="node" value="{{ indexing.node }}"><input type="hidden" name="action" value="off">
+        <p><b>Turning search off deletes the passages at this node and below.</b> They are built again only if search is turned back on, and that needs a second person.</p>
+        <label>Reason (at least {{ min_reason }} characters)<input class="field" name="reason" required minlength="{{ min_reason }}" style="width:100%"></label>
+        <label><input type="checkbox" name="understood" value="yes"> I understand this deletes the passages there.</label>
+        <p><button class="btn-pill btn-accent" type="submit">Turn search off</button></p>
+      </form>
+      {% else %}
+      <p>{% if indexing.offHere %}Search is off at {{ indexing.node }}.{% else %}Search is off here because it is off higher up.{% endif %}</p>
+      {% if indexing.offHere %}
+      <form method="post" action="/admin/access/indexing">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="node" value="{{ indexing.node }}"><input type="hidden" name="action" value="on">
+        <p>Proposing to turn it on does not change anything yet: a second person approves it on the <a href="/admin/approvals">changes page</a>.</p>
+        <label>Reason (at least {{ min_reason }} characters)<input class="field" name="reason" required minlength="{{ min_reason }}" style="width:100%"></label>
+        <p><button class="btn-pill btn-accent" type="submit">Propose turning search on</button></p>
+      </form>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

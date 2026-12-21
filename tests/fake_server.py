@@ -24,8 +24,9 @@ PROFILES = {
 PASSWORDS = {"priya": "priya-long-password", "root": "root-long-password!"}
 LIBRARY = {"label": "Library", "items": [{"href": "/stacks", "icon": "library", "label": "Stacks", "note": "Browse", "separator": False},
                                          {"separator": True},
+                                         {"href": "/search", "icon": "search", "label": "Search", "note": "Find passages", "separator": False},
                                          {"href": "/time-machine", "icon": "time", "label": "Time Machine", "note": "As of any date", "separator": False, "planned": "S14"}]}
-ADMIN = {"label": "Admin", "items": [{"href": "/admin/access", "icon": "shield", "label": "Access explorer", "note": "Who can see what", "separator": False, "planned": "S17"}]}
+ADMIN = {"label": "Admin", "items": [{"href": "/admin/access", "icon": "shield", "label": "Access explorer", "note": "Who can see what", "separator": False}]}
 TILE = {"href": "/rooms", "icon": "room", "title": "Reading Rooms", "text": "Pick up where you left off.", "planned": "S14"}
 
 
@@ -62,6 +63,7 @@ class FakeSuciServer:
         self.bind_at("o=Bank", "https://onto.example/risk", "https://onto.example/risk/1.0.0")
         self.hold_calls: list[dict] = []
         self._init_graph()
+        self._init_search()
         self._init_changes()
         self.hold_flags: dict | None = None             # None: the reviewer may do everything; a test can set the `you` flags it wants
         self.holds_db: dict[str, dict] = {
@@ -117,6 +119,70 @@ class FakeSuciServer:
         h["resolution"] = "RELEASED" if action == "release" else "WITHDRAWN"
         h.update(resolvedAt="2027-03-03T10:00:00Z", resolvedBy=user, note=body.get("reason"))
         return ok({"resolution": h["resolution"]})
+
+    # ----------------------------------------------------------------------------------------------------------- search and access (S11)
+    def _init_search(self):
+        self.search_calls: list[dict] = []
+        self.access_calls: list[tuple[str, dict]] = []
+        self.index_calls: list[dict] = []
+        self.search_off: set[str] = set()
+        self.search_hits = 3                              # how many passages a plain search finds
+
+    def search(self, body, user, refuse, hdr):
+        self.search_calls.append(body)
+        q = body.get("query", "")
+        if q == "BUSY":
+            return refuse(429, "SUC-1029", "You have 4 searches running already.")
+        if body.get("under") == "cn=Nope,o=Bank":
+            return refuse(404, "SUC-1004", "there is no node cn=Nope,o=Bank")
+        if "NOTHING" in q:
+            hits = []
+        else:
+            hits = [{"edition": "ou=Risk,o=Bank@1" if i < 2 else "ou=Risk,o=Bank/b@3", "cardId": "card-1" if i < 2 else "card-2", "volume": "cn=Policy,ou=Risk,o=Bank",
+                     "volumeName": "Credit policy", "version": 1, "title": "<b>Credit</b> policy" if i == 0 else "Other policy",
+                     "chunk": {"ordinal": i, "heading": "<img src=x onerror=alert(1)>" if i == 0 else f"Heading {i}",
+                               "snippet": "a <script>alert(1)</script> limit of \U0001F600 credit" if i == 0 else "credit limits apply",
+                               "highlights": [[40, 46]] if i == 0 else [[0, 6]]}} for i in range(self.search_hits)]
+            if hits and body.get("ranks", True):
+                hits[1]["ranks"] = {"lexical": 2, "vector": 5}
+        return httpx.Response(200, json={"hits": hits, "truncated": "MANY" in q, "validAt": "2027-03-01T00:00:00Z", "knownAt": "2027-03-01T00:00:00Z"}, headers=hdr)
+
+    def indexing(self, method, params, body, user, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        node = params.get("node") if method == "GET" else body.get("node")
+        if node not in self.NODES:
+            return refuse(404, "SUC-1004", f"There is no node {node}.")
+        if user != "root":
+            return refuse(403, "SUC-1003", f"Managing what is indexed needs search.manage over {node}.")
+        if method == "GET":
+            return ok({"node": node, "indexed": node not in self.search_off, "offHere": node in self.search_off})
+        self.index_calls.append(body)
+        if body["indexed"]:
+            return ok({"node": node, "changeId": "c-9", "kind": "search.on", "state": "PROPOSED"}, 202)
+        self.search_off.add(node)
+        return ok({"node": node, "indexed": False, "state": "APPLIED"})
+
+    def access(self, question, params, user, refuse, hdr):
+        self.access_calls.append((question, params))
+        if user != "root":
+            return refuse(403, "SUC-1003", "Explaining access needs access.explain over " + params.get("node", "the installation") + ".")
+        if params.get("node") == "cn=Nope,o=Bank":
+            return refuse(404, "SUC-1004", "There is no node cn=Nope,o=Bank.")
+        line = {"via": "GROUP", "groupPath": ["Risk team", "Credit readers"], "aclEventId": "e-1", "atNode": "ou=Risk,o=Bank", "effect": "ALLOW", "permission": "READ",
+                "purpose": "<i>audit</i>", "validFrom": "2027-01-01T00:00:00Z", "validTo": None, "grantedBy": "root", "changeId": None}
+        head = {"permission": params.get("permission", "READ"), "validAt": "2027-03-01T00:00:00Z", "knownAt": "2027-03-01T00:00:00Z"}
+        if question == "why":
+            deny = {**line, "via": "DIRECT", "groupPath": [], "effect": "DENY", "atNode": "ou=Risk,o=Bank"}
+            return httpx.Response(200, json={**head, "principal": params["principal"], "principalActive": True, "node": params.get("node", "ou=Risk,o=Bank"),
+                                             "decision": "DENIED" if params["principal"] == "mallory" else "ALLOWED",
+                                             "chains": [deny, line] if params["principal"] == "mallory" else [line], "deniedBy": deny if params["principal"] == "mallory" else None}, headers=hdr)
+        if question == "who":
+            rows = [{"principal": "risk-team", "name": "Risk team", "kind": "GROUP", "active": True, "expandable": not params.get("group"), "chains": [line]}]
+            if params.get("group"):
+                rows = [{"principal": "ted", "name": "Ted <b>", "kind": "USER", "active": True, "expandable": False, "chains": [{**line, "via": "GROUP", "groupPath": ["risk-team"]}]}]
+            return httpx.Response(200, json={**head, "node": params["node"], "holders": rows, "next": None}, headers=hdr)
+        return httpx.Response(200, json={**head, "principal": params.get("principal") or user, "principalActive": True,
+                                         "allowed": [{"node": "ou=Risk,o=Bank", "chains": [line]}], "denied": [{"node": "ou=Secret,o=Bank", "chains": [{**line, "effect": "DENY", "atNode": "ou=Secret,o=Bank"}]}], "next": None}, headers=hdr)
 
     # ------------------------------------------------------------------------------------------------------------- graph (S9)
     EX = "https://example.org/"
@@ -405,6 +471,12 @@ class FakeSuciServer:
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+        if path == "/api/v1/search":
+            return self.search(body, claims["sub"], refuse, hdr)
+        if path == "/api/v1/search/indexing":
+            return self.indexing(method, req.url.params, body, claims["sub"], refuse, hdr)
+        if path.startswith("/api/v1/access/"):
+            return self.access(path.rsplit("/", 1)[1], dict(req.url.params), claims["sub"], refuse, hdr)
         if path.startswith("/api/v1/graph/"):
             return self.graph(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/admin/changes" or path.startswith("/api/v1/admin/changes/"):

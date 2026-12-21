@@ -1,0 +1,48 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Search · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("search") }} Search</h1>
+  <p class="lead">Search the passages of what you may read. Words are matched as written, and results are grouped by Edition.</p>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+
+  <div class="panel form"><h2>Search</h2>
+    <form method="post" action="/search" style="padding:0 16px 12px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Words to find<input class="field" name="query" maxlength="{{ max_query }}" value="{{ form.query }}" required style="width:100%" autofocus></label>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+        <label>Under (Call Number, optional)<input class="field mono" name="under" value="{{ form.under }}" placeholder="ou=Risk,o=Bank"></label>
+        <label>As of (optional)<input class="field mono" name="validAt" value="{{ form.validAt }}" placeholder="2027-03-01T00:00:00Z"></label>
+        <label>As known at (optional)<input class="field mono" name="knownAt" value="{{ form.knownAt }}" placeholder="2027-03-01T00:00:00Z"></label>
+      </div>
+      <p class="muted small">A time shows what you could have found then, with your access today.</p>
+      <p><button class="btn-pill btn-accent" type="submit">Search</button></p>
+    </form>
+  </div>
+
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+
+  {% if done %}
+    {% if found %}
+    {% for g in found %}
+    <div class="panel"><h2>{{ g.title or g.edition }}</h2>
+      <p class="small" style="margin:0 16px 8px"><span class="ed">{{ g.edition }}</span>
+        {% if g.volume %} · <a href="/stacks?{{ {'under': g.volume}|urlencode }}">{{ g.volumeName or g.volume }}</a>{% endif %}</p>
+      {% for p in g.passages %}
+      <div style="margin:0 16px 12px">
+        {% if p.heading %}<div><b>{{ p.heading }}</b></div>{% endif %}
+        <p style="margin:2px 0">{% for text, hit in p.pieces %}{% if hit %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</p>
+        {% if p.ranks %}<p class="muted small">{% if p.ranks.lexical is not none and p.ranks.lexical is defined %}Word match: no. {{ p.ranks.lexical }}{% endif %}{% if p.ranks.vector is defined and p.ranks.vector is not none %}{% if p.ranks.lexical is defined and p.ranks.lexical is not none %} · {% endif %}Meaning match: no. {{ p.ranks.vector }}{% endif %}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {% if truncated %}<p class="notice" role="status">More may match: refine your search.</p>{% endif %}
+    {% else %}
+    <div class="panel"><p class="empty">Nothing you may read matches.</p></div>
+    {% endif %}
+    <p class="muted small mono">{% if validAt %}as of {{ validAt }}{% endif %}{% if knownAt %} · known at {{ knownAt }}{% endif %}</p>
+  {% endif %}
+</div>
+{% endblock %}

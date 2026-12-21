@@ -1,6 +1,11 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Sprint 11: search and the Access explorer
+
+- **Search (`/search`).** A query box with optional `under` and as-of times (valid at, known at), sent with a session-bound token. Results are grouped by Edition in the order the server gives, each passage with its heading, its snippet with the matched words marked, and a link to the Edition's Volume in the Stacks. The server's offsets (UTF-16 units) are cut safely and every piece of text is escaped, so a hostile snippet, heading or title stays text. When the server gives lane ranks, they are shown in plain words; a truncated answer says "More may match: refine your search"; an empty answer says only that nothing you may read matches. The server's sentences (404, 429 and the rest) are shown as they are.
+- **Access explorer (`/admin/access`).** Three questions: why, who and what, each with as-of times. Chains are drawn as readable sentences (direct, group path or role; window, purpose, granted by); `who` expands a group to its members. Beside them, for those who manage search at a node: whether search is on, turning it off (the page says plainly that this deletes the passages there, and asks for a reason and a tick), and proposing to turn it on again (a second person approves it on the changes page). Both pages are now live in the sitemap; the fake server has the search, indexing and access endpoints.
+
 ## Unreleased: a thin console, shaped like drishti-console
 
 - **Drishti Rachana 1.10.0 and Drishti Elements 4.2.0** (from 1.6.1 and 4.x). The tag in `pyproject.toml` and `uv.lock` move to v1.10.0; the page loads the Elements pack from `vendor/drishti-elements/4.2.0/` through the package's own router, so no template changed. Language level 1.8 is compatible: the Sutra, the Data Protocol tables and every existing test needed no change. The twelve themes are unchanged in Elements 4.2.0 (only a comment in the token sheet moved), so the mirrored sheet stays as it was and only its source label now says 4.2.0. One new test checks that the painted page asks for the 4.2.0 folder and that it is served.

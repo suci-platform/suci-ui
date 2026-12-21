@@ -186,6 +186,23 @@ class BackendClient:
         """One group of a node's leaves, a page at a time: {nodes, edges, count, truncated, next}."""
         return self._get("/graph/expand", ident, params=params)
 
+    # ------------------------------------------------------------------------------------------------------------------------- search
+    def search(self, ident, body: dict) -> dict:
+        """{hits:[{edition, cardId, volume, volumeName, version, title, chunk:{heading, snippet, highlights}, ranks?}], truncated, validAt, knownAt}."""
+        return self._send("POST", "/search", ident, json=body)
+
+    def search_indexing(self, ident, node: str) -> dict:
+        return self._get("/search/indexing", ident, params={"node": node})
+
+    def set_search_indexing(self, ident, node: str, indexed: bool, reason: str) -> dict:
+        """Off applies at once (and deletes the passages there); on is only proposed, for a second person to approve."""
+        return self._send("PUT", "/search/indexing", ident, json={"node": node, "indexed": indexed, "reason": reason})
+
+    # ------------------------------------------------------------------------------------------------------------------- access explorer
+    def access(self, ident, question: str, params: dict) -> dict:
+        """question is why, who or what; the params are the server's own names."""
+        return self._get(f"/access/{question}", ident, params=params)
+
     # --------------------------------------------------------------------------------------------------------------------- approvals
     def changes(self, ident, state: str | None = None, mine: bool = False) -> dict:
         params = {**({"state": state} if state else {}), **({"mine": "true"} if mine else {})}
