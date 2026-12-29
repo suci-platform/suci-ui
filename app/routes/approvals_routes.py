@@ -45,14 +45,27 @@ def approvals(request: Request, tab: str = "waiting"):
     return page(request, "approvals.html", who, tab=tab, tabs=TABS, changes=(data or {}).get("changes", []), notice=DONE.get(request.query_params.get("done", "")))
 
 
+def _model_card(request: Request, who, kind: str, after) -> tuple[dict | None, str | None]:
+    """For a model.card change, the card it names (found by model and SHA-256) with its exam runs, so the approver sees what they approve."""
+    if not kind.startswith("model.card.") or not isinstance(after, dict) or not after.get("model"):
+        return None, None
+    backend = request.app.state.backend
+    try:
+        found = next((x for x in backend.model_cards(who, str(after["model"])) if x.get("cardSha256") == after.get("cardSha256")), None)
+        return (backend.model_card(who, found["cardId"]), None) if found else (None, None)
+    except BackendError as e:
+        return None, None if e.status == 403 else e.detail
+
+
 def _change(request: Request, who, change_id: str, notice: str | None = None, status_code: int = 200):
     try:
         c = request.app.state.backend.change(who, change_id)
     except BackendError as e:
         return _refused(request, who, e, "Change")
     diff = c.get("diff") or {}
+    card, card_note = _model_card(request, who, c.get("kind") or "", diff.get("after"))
     fmt = lambda v: json.dumps(v, indent=2, sort_keys=True, ensure_ascii=False) if v is not None else ""
-    return page(request, "approvals_change.html", who, status_code=status_code, c=c, you=c.get("you") or {}, before=fmt(diff.get("before")),
+    return page(request, "approvals_change.html", who, status_code=status_code, card=card, card_note=card_note, c=c, you=c.get("you") or {}, before=fmt(diff.get("before")),
                 after=fmt(diff.get("after")), csrf=request.app.state.auth.csrf(who), min_reason=MIN_REASON, notice=notice or DONE.get(request.query_params.get("done", "")))
 
 

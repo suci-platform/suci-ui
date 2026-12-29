@@ -1,0 +1,8 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% if runs %}<table><thead><tr><th>Exam</th><th>Kind</th><th>State</th><th>Queued</th><th>Finished</th><th></th></tr></thead>
+  <tbody>{% for x in runs %}<tr>
+    <td>{{ x.examId }} <span class="mono small">{{ x.examVersion }}</span></td><td><span class="badge">{{ x.kind }}</span></td><td>{{ x.state }}</td>
+    <td class="mono small nowrap">{{ (x.queuedAt or "")[:16]|replace("T", " ") }}</td><td class="mono small nowrap">{{ (x.finishedAt or "")[:16]|replace("T", " ") }}</td>
+    <td><a class="btn-pill btn-ghost btn-sm" href="/library-exam/run?{{ {'id': x.runId}|urlencode }}">Open run</a></td>
+  </tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No exam run is recorded here.</p>{% endif %}

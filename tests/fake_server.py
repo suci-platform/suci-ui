@@ -65,6 +65,7 @@ class FakeSuciServer:
         self._init_graph()
         self._init_search()
         self._init_changes()
+        self._init_feed_exam()
         self.hold_flags: dict | None = None             # None: the reviewer may do everything; a test can set the `you` flags it wants
         self.holds_db: dict[str, dict] = {
             "h-1": self.make_hold("h-1", "Credit Policy 3", acquirer="ted", report="@prefix sh: <http://www.w3.org/ns/shacl#> .\n[] sh:resultMessage \"owner is missing\" ."),
@@ -119,6 +120,60 @@ class FakeSuciServer:
         h["resolution"] = "RELEASED" if action == "release" else "WITHDRAWN"
         h.update(resolvedAt="2027-03-03T10:00:00Z", resolvedBy=user, note=body.get("reason"))
         return ok({"resolution": h["resolution"]})
+
+    # ------------------------------------------------------------------------------------------------- change feed, cards, exams (S12)
+    def _init_feed_exam(self):
+        self.feed_calls: list[dict] = []
+        self.feed_closed: list[str] = []
+        self.report_readable = True
+        doc = {"intendedUse": "Search <script>alert(1)</script>", "riskTier": "LOW", "owner": "Model Risk"}
+        card = lambda n, state: {"cardId": f"card-{n}", "model": "e5-small", "version": n, "kind": "EMBED", "state": state, "cardSha256": str(n) * 64,
+                                 "createdBy": "nina", "createdAt": "2027-03-01T00:00:00Z", "card": doc}
+        self.cards_db = {"card-1": card(1, "RETIRED"), "card-2": card(2, "PROPOSED")}
+        self.run_db = {"runId": "run-1", "examId": "search-basic", "examVersion": "1", "kind": "SEARCH", "state": "PASSED", "startedBy": "nina",
+                       "cardId": "card-2", "queuedAt": "2027-03-01T00:00:00Z", "finishedAt": "2027-03-01T01:00:00Z"}
+        self.changes_db["chg-card"] = {**next(iter(self.changes_db.values())), "changeId": "chg-card", "kind": "model.card.approve", "state": "PROPOSED",
+                                       "diff": {"before": {"state": "PROPOSED"},
+                                                "after": {"state": "APPROVED", "model": "e5-small", "version": 2, "cardSha256": "2" * 64}}}
+
+    def feed(self, method, params, user, refuse, hdr):
+        if method == "DELETE":
+            self.feed_closed.append(params["cursor"])
+            return httpx.Response(204, headers=hdr)
+        self.feed_calls.append(params)
+        if params.get("under") == "ou=Secret,o=Bank":
+            return refuse(404, "SUC-1004", "There is no node ou=Secret,o=Bank.")
+        if params.get("cursor") == "closed":
+            return refuse(410, "SUC-1010", "This feed was closed: start a new one.")
+        if params.get("cursor"):
+            return httpx.Response(200, json={"events": [], "cursor": "c2"}, headers=hdr)
+        vol = {"kind": "volume.edition.changed", "callNumber": self.VOL}
+        return httpx.Response(200, json={"events": [{**vol, "eventId": "1", "at": "2027-03-01T10:00:00Z", "from": 1, "to": 2},
+                                                    {**vol, "eventId": "2", "at": "2027-03-02T10:00:00Z", "from": 2, "to": None}], "cursor": "c1"}, headers=hdr)
+
+    def exams(self, path, params, user, refuse, hdr):
+        ok = lambda data: httpx.Response(200, json=data, headers=hdr)
+        if user != "root":
+            return refuse(403, "SUC-1003", "Model cards need model.approve, exam.run or audit.read over the whole installation.")
+        parts = path.split("/")[3:]                       # after /api/v1
+        if parts[:2] == ["models", "cards"]:
+            if len(parts) == 2:
+                return ok({"cards": [c for c in self.cards_db.values() if params.get("model") in (None, c["model"])]})
+            c = self.cards_db.get(parts[2])
+            if not c:
+                return refuse(404, "SUC-1004", f"There is no model card {parts[2]}.")
+            if len(parts) == 4:
+                return ok({"cards": list(self.cards_db.values())})
+            return ok({**c, "examRuns": [self.run_db] if parts[2] == "card-2" else []})
+        if len(parts) == 2:
+            return ok({"runs": [self.run_db]})
+        if parts[2] != self.run_db["runId"]:
+            return refuse(404, "SUC-1004", f"There is no exam run {parts[2]}.")
+        if len(parts) == 3:
+            return ok(self.run_db)
+        if not self.report_readable:
+            return refuse(404, "SUC-1004", "There is no report of this run that you may read.")
+        return ok({**self.run_db, "markdown": "# Report", "reportSha256": "a" * 64, "signedBy": "node-1", "signingKeyId": "k-1", "algorithms": "ML-DSA-65+Ed25519"})
 
     # ----------------------------------------------------------------------------------------------------------- search and access (S11)
     def _init_search(self):
@@ -471,6 +526,10 @@ class FakeSuciServer:
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+        if path == "/api/v1/feed":
+            return self.feed(method, dict(req.url.params), claims["sub"], refuse, hdr)
+        if path.startswith(("/api/v1/models/", "/api/v1/exams")):
+            return self.exams(path, dict(req.url.params), claims["sub"], refuse, hdr)
         if path == "/api/v1/search":
             return self.search(body, claims["sub"], refuse, hdr)
         if path == "/api/v1/search/indexing":

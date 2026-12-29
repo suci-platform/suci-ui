@@ -1,0 +1,19 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Library Exam · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("exam") }} Library Exam</h1>
+  <p class="lead">Model cards and the exams that tested them. This page is read-only; a card is approved under Admin, Approvals.</p>
+  <div class="panel"><h2>Model cards</h2>
+    {% if cards %}<table><thead><tr><th>Model</th><th>Version</th><th>Kind</th><th>State</th><th>Risk tier</th><th>Owner</th><th></th></tr></thead>
+      <tbody>{% for k in cards %}<tr>
+        <td><b>{{ k.model }}</b></td><td class="mono">{{ k.version }}</td><td><span class="badge">{{ k.kind }}</span></td><td>{{ k.state }}</td>
+        <td>{{ (k.card or {}).riskTier or "" }}</td><td>{{ (k.card or {}).owner or "" }}</td>
+        <td><a class="btn-pill btn-ghost btn-sm" href="/library-exam/card?{{ {'id': k.cardId}|urlencode }}">Open card</a></td>
+      </tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">There is no model card.</p>{% endif %}
+  </div>
+  <div class="panel"><h2>Exam runs</h2>{% include "_exam_runs.html" %}</div>
+</div>
+{% endblock %}

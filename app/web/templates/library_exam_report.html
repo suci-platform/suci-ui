@@ -1,0 +1,18 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Report · Library Exam · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/library-exam">Library Exam</a><span aria-hidden="true">›</span><a href="/library-exam/run?{{ {'id': r.runId}|urlencode }}">{{ r.examId }} run</a><span aria-hidden="true">›</span><b aria-current="page">Report</b></nav>
+  <h1>{{ icon("receipt") }} {{ r.examId }} report</h1>
+  <div class="facts">
+    <div><small>State</small><span>{{ r.state }}</span></div>
+    <div><small>Report SHA-256</small><span class="mono small">{{ r.reportSha256 }}</span></div>
+    <div><small>Signed by</small><span>{{ r.signedBy }}</span></div>
+    <div><small>Signing key</small><span class="mono small">{{ r.signingKeyId }}</span></div>
+    <div><small>Algorithms</small><span class="mono small">{{ r.algorithms }}</span></div>
+  </div>
+  <div class="panel"><h2>Report</h2>
+    <pre class="mono small" tabindex="0" style="margin:0;padding:12px 16px;white-space:pre-wrap">{{ r.markdown }}</pre></div>
+</div>
+{% endblock %}

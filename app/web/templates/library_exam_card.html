@@ -1,0 +1,20 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}{{ card.model }} · Library Exam · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/library-exam">Library Exam</a><span aria-hidden="true">›</span><b aria-current="page">{{ card.model }} version {{ card.version }}</b></nav>
+  <h1>{{ icon("exam") }} {{ card.model }}</h1>
+  {% include "_model_card.html" %}
+  <div class="panel"><h2>History</h2>
+    <table><thead><tr><th>Version</th><th>State</th><th>Written</th><th>Approved</th><th>Retired</th><th></th></tr></thead>
+      <tbody>{% for v in history %}<tr>
+        <td class="mono">{{ v.version }}</td><td>{{ v.state }}</td>
+        <td class="small">{{ v.createdBy }} <span class="mono">{{ (v.createdAt or "")[:10] }}</span></td>
+        <td class="small">{{ v.approvedBy or "" }} <span class="mono">{{ (v.approvedAt or "")[:10] }}</span></td>
+        <td class="small">{{ v.retiredBy or "" }} <span class="mono">{{ (v.retiredAt or "")[:10] }}</span></td>
+        <td>{% if v.cardId == card.cardId %}shown above{% else %}<a class="btn-pill btn-ghost btn-sm" href="/library-exam/card?{{ {'id': v.cardId}|urlencode }}">Open</a>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+{% endblock %}

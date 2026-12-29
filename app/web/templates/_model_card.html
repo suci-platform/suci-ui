@@ -1,0 +1,17 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+<div class="panel"><h2>Model card · {{ card.model }} version {{ card.version }}</h2>
+  <div class="facts" style="padding:12px 16px">
+    <div><small>Kind</small><span class="badge">{{ card.kind }}</span></div>
+    <div><small>State</small><span>{{ card.state }}</span></div>
+    <div><small>Card SHA-256</small><span class="mono small">{{ card.cardSha256 }}</span></div>
+    {% if card.modelSha256 %}<div><small>Model SHA-256</small><span class="mono small">{{ card.modelSha256 }}</span></div>{% endif %}
+    {% for label, who, at in [("Written by", card.createdBy, card.createdAt), ("Proposed by", card.proposedBy, card.proposedAt), ("Approved by", card.approvedBy, card.approvedAt), ("Retired by", card.retiredBy, card.retiredAt)] if who %}
+    <div><small>{{ label }}</small><span>{{ who }} <span class="mono small">{{ (at or "")[:16]|replace("T", " ") }}</span></span></div>{% endfor %}
+  </div>
+  {% set doc = card.card or {} %}
+  <table><tbody>
+    {% for key, label in [("intendedUse", "Intended use"), ("outOfScopeUse", "Out of scope"), ("limits", "Limits"), ("trainingData", "Training data"), ("riskTier", "Risk tier"), ("owner", "Owner"), ("monitoring", "Monitoring"), ("humanOversight", "Human oversight")] %}
+    <tr><th>{{ label }}</th><td style="white-space:pre-wrap">{{ doc[key] or "—" }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+<div class="panel"><h2>Exam runs on this card</h2>{% with runs = card.examRuns or [] %}{% include "_exam_runs.html" %}{% endwith %}</div>

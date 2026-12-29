@@ -1,6 +1,12 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Sprint 12: change feed, Library Exam and model cards
+
+- **Change feed (`/feed`).** Start following, optionally under a node and for chosen kinds; changes are drawn newest first, "Load more" asks for what follows the server's cursor, and "Stop following" closes the feed. Nothing is counted.
+- **Library Exam (`/library-exam`, read-only).** Model cards with their history and linked exam runs, a run's detail and its signed report. What a person may not see is the "Nothing here" page.
+- **Model cards in Approvals.** A `model.card.approve` or `model.card.retire` change also shows the card and the exam runs that tested it.
+
 ## Sprint 11: search and the Access explorer
 
 - **Search (`/search`).** A query box with optional `under` and as-of times (valid at, known at), sent with a session-bound token. Results are grouped by Edition in the order the server gives, each passage with its heading, its snippet with the matched words marked, and a link to the Edition's Volume in the Stacks. The server's offsets (UTF-16 units) are cut safely and every piece of text is escaped, so a hostile snippet, heading or title stays text. When the server gives lane ranks, they are shown in plain words; a truncated answer says "More may match: refine your search"; an empty answer says only that nothing you may read matches. The server's sentences (404, 429 and the rest) are shown as they are.

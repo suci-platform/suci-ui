@@ -215,6 +215,35 @@ class BackendClient:
         """action is approve (note?), reject (reason) or withdraw."""
         return self._send("POST", f"/admin/changes/{quote(change_id, safe='')}/{action}", ident, json=body or {})
 
+    # ------------------------------------------------------------------------------------------------------------------- change feed
+    def feed_pull(self, ident, cursor: str | None = None, under: str | None = None, kinds: str | None = None) -> dict:
+        """{events, cursor}. Without a cursor the server starts a feed; with one, the page after it."""
+        params = {k: v for k, v in (("cursor", cursor), ("under", under), ("kinds", kinds)) if v}
+        return self._get("/feed", ident, params=params or None)
+
+    def feed_close(self, ident, cursor: str) -> None:
+        self._send("DELETE", "/feed", ident, params={"cursor": cursor})
+
+    # ------------------------------------------------------------------------------------------------------ model cards and exams
+    def model_cards(self, ident, model: str | None = None) -> list:
+        return (self._get("/models/cards", ident, params={"model": model} if model else None) or {}).get("cards", [])
+
+    def model_card(self, ident, card_id: str) -> dict:
+        """One card with the examRuns that tested exactly it."""
+        return self._get(f"/models/cards/{quote(card_id, safe='')}", ident)
+
+    def model_card_versions(self, ident, card_id: str) -> list:
+        return (self._get(f"/models/cards/{quote(card_id, safe='')}/versions", ident) or {}).get("cards", [])
+
+    def exam_runs(self, ident) -> list:
+        return (self._get("/exams/runs", ident) or {}).get("runs", [])
+
+    def exam_run(self, ident, run_id: str) -> dict:
+        return self._get(f"/exams/runs/{quote(run_id, safe='')}", ident)
+
+    def exam_report(self, ident, run_id: str) -> dict:
+        return self._get(f"/exams/runs/{quote(run_id, safe='')}/report", ident)
+
     # ------------------------------------------------------------------------------------------------------------------------- dock
     def acquisitions(self, ident, volume: str | None = None, limit: int = 50) -> list:
         """Mine, newest first; or a Volume's (for those who write there)."""

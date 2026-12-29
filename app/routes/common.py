@@ -22,5 +22,10 @@ def page(request: Request, name: str, who, status_code: int = 200, **kw):
     return templates.TemplateResponse(request, name, shell_model.build(request, who, request.app.state.backend, **kw), status_code=status_code)
 
 
+def not_found(request: Request, who):
+    """What a person may not see is answered as what does not exist: the plain "Nothing here" page, never a refusal."""
+    return page(request, "not_found.html", who, status_code=404, href=request.url.path)
+
+
 def safe_next(n: str | None) -> str:
     return n if n and n.startswith("/") and not n.startswith("//") and "\\" not in n else "/home"

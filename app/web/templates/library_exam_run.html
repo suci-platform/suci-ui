@@ -1,0 +1,22 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Exam run · Library Exam · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/library-exam">Library Exam</a><span aria-hidden="true">›</span><b aria-current="page">{{ run.examId }} run</b></nav>
+  <h1>{{ icon("exam") }} {{ run.examId }} <span class="ed">{{ run.examVersion }}</span></h1>
+  <div class="facts">
+    <div><small>State</small><span>{{ run.state }}</span></div>
+    <div><small>Kind</small><span class="badge">{{ run.kind }}</span></div>
+    <div><small>Started by</small><span>{{ run.startedBy }}</span></div>
+    <div><small>Queued</small><span class="mono small">{{ (run.queuedAt or "")[:16]|replace("T", " ") }}</span></div>
+    <div><small>Finished</small><span class="mono small">{{ (run.finishedAt or "")[:16]|replace("T", " ") or "—" }}</span></div>
+    <div><small>Exam SHA-256</small><span class="mono small">{{ run.examSha256 }}</span></div>
+    <div><small>Corpus SHA-256</small><span class="mono small">{{ run.corpusSha256 }}</span></div>
+    {% if run.cardId %}<div><small>Model card</small><a href="/library-exam/card?{{ {'id': run.cardId}|urlencode }}">Open card</a></div>{% endif %}
+    {% if run.error %}<div><small>Error</small><span>{{ run.error }}</span></div>{% endif %}
+  </div>
+  {% if run.state in ("PASSED", "FAILED") %}<p><a class="btn-pill btn-accent btn-sm" href="/library-exam/report?{{ {'id': run.runId}|urlencode }}">Open the report</a></p>
+  {% else %}<p class="muted">This run has no report.</p>{% endif %}
+</div>
+{% endblock %}
