@@ -1,6 +1,12 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Sprint 13: Shelves
+
+- **Shelves (`/shelves`).** A grid of the Shelves and Study Tables you may see; a Shelf's members a page at a time, optionally as of a time; hand-picked members (add, exclude, pin, remove) and name, description and expiry for editors; a rule editor with Validate and Preview; shares, re-home and publish proposals, and retiring. "Add to Study Table" on Stacks rows. Nothing is counted; what a person may not see is the "Nothing here" page.
+- **Shelf changes in Approvals.** A `shelf.share`, `shelf.rehome` or `shelf.publish` change also says in words what is shared or moved.
+- **Graph query on a Shelf.** A Shelf's Graph tab opens the query page with the Shelf as its `shelf` field.
+
 ## Sprint 12: change feed, Library Exam and model cards
 
 - **Change feed (`/feed`).** Start following, optionally under a node and for chosen kinds; changes are drawn newest first, "Load more" asks for what follows the server's cursor, and "Stop following" closes the feed. Nothing is counted.

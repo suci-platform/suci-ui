@@ -1,0 +1,15 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% set a = c.diff.after %}{% set b = c.diff.before or {} %}
+<div class="panel"><h2>Shelf change · {{ a.shelf }}</h2>
+  <div class="facts" style="padding:12px 16px">
+    {% if c.kind == "shelf.share" %}
+    <div><small>Share with</small><span>{{ a.principal }}</span></div>
+    <div><small>As</small><span class="badge">{{ a.role }}</span></div>
+    {% else %}
+    <div><small>Home now</small><span class="cn">{{ b.home or "none (a personal Study Table)" }}</span></div>
+    <div><small>New home</small><span class="cn">{{ a.home }}</span></div>
+    <div><small>Shares</small><span>They end when this is approved.</span></div>
+    {% endif %}
+  </div>
+  <p class="muted small" style="padding:0 16px">A Shelf selects; it never grants. Each reader still sees only what they may read.</p>
+</div>

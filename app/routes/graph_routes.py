@@ -44,24 +44,25 @@ def _form(request: Request, who, under: str | None, status_code: int = 200, **kw
         browse = request.app.state.backend.stacks(who, under, request.query_params.get("after"))
     except BackendError as e:
         return _refused(request, who, e, "Graph")
-    form = {"query": "", "under": under or "", "graphs": "editions", "limit": "1000", "validAt": "", "knownAt": "", **kw.pop("form", {})}
+    form = {"query": "", "under": under or "", "graphs": "editions", "limit": "1000", "validAt": "", "knownAt": "", "shelf": "", **kw.pop("form", {})}
     return page(request, "graph.html", who, status_code=status_code, form=form, examples=EXAMPLES, children=browse.get("children", []),
                 more=browse.get("next"), crumbs=crumbs(under), csrf=request.app.state.auth.csrf(who), max_query=MAX_QUERY, **kw)
 
 
 @router.get("", response_class=HTMLResponse)
-def graph(request: Request, under: str | None = None, q: str | None = None):
-    who, go = _gate(request, "/graph" + ("?" + urlencode({"under": under}) if under else ""))
-    return go or _form(request, who, under or None, form={"query": q or ""})
+def graph(request: Request, under: str | None = None, q: str | None = None, shelf: str = ""):
+    back = urlencode({k: v for k, v in (("under", under), ("shelf", shelf)) if v})
+    who, go = _gate(request, "/graph" + ("?" + back if back else ""))
+    return go or _form(request, who, under or None, form={"query": q or "", "shelf": shelf})
 
 
 @router.post("", response_class=HTMLResponse)
 def run(request: Request, query: str = Form(""), under: str = Form(""), graphs: str = Form("editions"), limit: str = Form("1000"),
-        validAt: str = Form(""), knownAt: str = Form(""), csrf: str = Form("")):
+        validAt: str = Form(""), knownAt: str = Form(""), shelf: str = Form(""), csrf: str = Form("")):
     who, go = _gate(request, "/graph")
     if go:
         return go
-    form = {"query": query, "under": under.strip(), "graphs": graphs, "limit": limit, "validAt": validAt.strip(), "knownAt": knownAt.strip()}
+    form = {"query": query, "under": under.strip(), "graphs": graphs, "limit": limit, "validAt": validAt.strip(), "knownAt": knownAt.strip(), "shelf": shelf.strip()}
     if not request.app.state.auth.csrf_ok(who, csrf):
         return _form(request, who, form["under"] or None, 403, form=form, notice="This form has expired. Please try again.")
     if not query.strip():
@@ -73,7 +74,7 @@ def run(request: Request, query: str = Form(""), under: str = Form(""), graphs: 
     except ValueError:
         return _form(request, who, form["under"] or None, 400, form=form, error="The limit must be a whole number.")
     body = {"query": query, "graphs": graphs, "limit": lim,
-            **{k: v for k, v in (("under", form["under"]), ("validAt", form["validAt"]), ("knownAt", form["knownAt"])) if v}}
+            **{k: v for k, v in (("under", form["under"]), ("validAt", form["validAt"]), ("knownAt", form["knownAt"]), ("shelf", form["shelf"])) if v}}
     try:
         res = request.app.state.backend.graph_query(who, body)
     except BackendError as e:

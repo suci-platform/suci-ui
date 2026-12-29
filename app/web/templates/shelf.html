@@ -1,0 +1,106 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}{{ s.name }} · Shelves · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/shelves">Shelves</a><span aria-hidden="true">›</span><b aria-current="page">{{ s.name }}</b></nav>
+  <h1>{{ icon("shelf") }} {{ s.name }}</h1>
+  {% if s.description %}<p class="lead">{{ s.description }}</p>{% endif %}
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <div class="facts">
+    <div><small>Kind</small><span class="badge">{{ "Study Table" if s.kind == "STUDY_TABLE" else (s.mode|title) }}</span></div>
+    {% if s.home %}<div><small>Home</small><span class="cn">{{ s.home }}</span></div>{% endif %}
+    <div><small>Owner</small><span>{{ s.owner }}</span></div>
+    {% if s.expiresAt %}<div><small>Expires</small><span class="mono small">{{ s.expiresAt[:16]|replace("T", " ") }} UTC</span></div>{% endif %}
+  </div>
+  {% if s.state == "PENDING" %}<p class="notice" role="status">The new rule is being built. Readers see the old one until it is ready.</p>{% endif %}
+  <nav style="display:flex;gap:8px;margin:12px 0">{% for k, label in tabs.items() %}<a class="btn-pill btn-sm {{ 'btn-accent' if tab == k else 'btn-ghost' }}" href="{{ base }}?tab={{ k }}"{% if tab == k %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+
+  {% if tab == "members" %}
+  <form class="toolbar" method="get" action="{{ base }}">
+    <label>Valid at (UTC, optional)<input class="field" type="datetime-local" name="validAt" value="{{ validAt }}"></label>
+    <label>Known at (UTC, optional)<input class="field" type="datetime-local" name="knownAt" value="{{ knownAt }}"></label>
+    <button class="btn-pill btn-ghost" type="submit">Show</button>
+  </form>
+  <div class="panel"><h2>Members you may read</h2>
+    {% if members %}{% with rows = members %}{% include "_shelf_members.html" %}{% endwith %}{% else %}<p class="empty">Nothing here that you may read.</p>{% endif %}
+  </div>
+  {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="{{ more }}">Load more {{ icon("arrow-right") }}</a></p>{% endif %}
+  {% if s.editable %}
+  {% if s.nodes %}<div class="panel"><h2>Picked by hand</h2>
+    <table><thead><tr><th>Node</th><th>Effect</th><th>Pinned</th><th></th></tr></thead><tbody>{% for n in s.nodes %}<tr>
+      <td class="cn small">{{ n.callNumber }}</td><td><span class="badge">{{ n.effect|title }}</span></td>
+      <td>{% if n.pinnedEditionNo %}<span class="ed">@{{ n.pinnedEditionNo }}</span>{% endif %}</td>
+      <td><form method="post" action="{{ base }}/members/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="node" value="{{ n.callNumber }}"><input type="hidden" name="effect" value="{{ n.effect }}">
+        <button class="btn-pill btn-ghost btn-sm" type="submit">Remove</button></form></td>
+    </tr>{% endfor %}</tbody></table></div>{% endif %}
+  <form class="panel form form-row" method="post" action="{{ base }}/members/add">
+    <h2>Add a member</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Volume, Stack or Wing (Call Number)<input class="field mono" name="node" required></label>
+    {% if s.kind == "SHELF" %}<label>Effect<select class="field" name="effect">{% if s.mode != "DYNAMIC" %}<option value="INCLUDE">Include</option>{% endif %}<option value="EXCLUDE">Exclude</option></select></label>{% endif %}
+    <label>Pin to Edition (optional, Volumes)<input class="field" type="number" min="1" name="pinned"></label>
+    <button class="btn-pill btn-accent" type="submit">Add</button>
+  </form>
+  {% endif %}
+
+  {% elif tab == "rule" %}
+  <form class="panel form" method="post" action="{{ base }}/rule" style="padding:12px 16px">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="etag" value="{{ s.etag }}">
+    <label>Members<select class="field" name="mode">{% for m in modes %}<option value="{{ m }}"{% if rule_mode == m %} selected{% endif %}>{{ m|title }}</option>{% endfor %}</select></label>
+    <label>Rule (none for a static Shelf)<textarea class="field mono" name="rule" rows="10" placeholder='{{ example }}'>{{ rule_text }}</textarea></label>
+    <div style="display:flex;gap:10px">
+      <button class="btn-pill btn-accent" type="submit" name="action" value="save">Save rule</button>
+      <button class="btn-pill btn-ghost" type="submit" name="action" value="validate">Validate rule</button>
+      <button class="btn-pill btn-ghost" type="submit" name="action" value="preview">Preview rule</button>
+    </div>
+  </form>
+  {% include "_shelf_rule_result.html" %}
+
+  {% elif tab == "sharing" %}
+  <form class="panel form form-row" method="post" action="{{ base }}/settings">
+    <h2>Name and description</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="etag" value="{{ s.etag }}">
+    <label>Name<input class="field" name="name" required maxlength="200" value="{{ s.name }}"></label>
+    <label>Description<input class="field" name="description" value="{{ s.description or '' }}"></label>
+    {% if s.kind == "STUDY_TABLE" %}<label>New expiry (UTC, optional)<input class="field" type="datetime-local" name="expiresAt"></label>{% endif %}
+    <button class="btn-pill btn-accent" type="submit">Save</button>
+  </form>
+  <form class="panel form form-row" method="post" action="{{ base }}/shares">
+    <h2>Share</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Person, group or agent<input class="field" name="principal" required></label>
+    <label>May<select class="field" name="role"><option value="VIEW">View</option><option value="EDIT">Edit</option></select></label>
+    <label>Reason<input class="field" name="reason"></label>
+    <button class="btn-pill btn-accent" type="submit">Share</button>
+    <p class="muted small">A share never lets anyone read more than they already may. A wider share waits for a second person.</p>
+  </form>
+  <form class="panel form form-row" method="post" action="{{ base }}/shares/revoke">
+    <h2>End a share</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Person, group or agent<input class="field" name="principal" required></label>
+    <button class="btn-pill btn-ghost" type="submit">End share</button>
+  </form>
+  {% if s.kind == "SHELF" or mine %}<form class="panel form form-row" method="post" action="{{ base }}/proposals">
+    <h2>{{ "Move to another home" if s.kind == "SHELF" else "Publish as a Shelf" }}</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ 'rehome' if s.kind == 'SHELF' else 'publish' }}">
+    <label>New home (Library or Wing)<input class="field mono" name="home" required></label>
+    <label>Reason<input class="field" name="reason"></label>
+    <button class="btn-pill btn-accent" type="submit">Propose</button>
+    <p class="muted small">A second person approves it; its shares then end.</p>
+  </form>{% endif %}
+  <form class="panel form form-row" method="post" action="{{ base }}/retire">
+    <h2>Retire</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label><input type="checkbox" name="confirm" value="yes" required> Retire it: its shares end and it is no longer listed.</label>
+    <button class="btn-pill btn-ghost" type="submit">Retire</button>
+  </form>
+
+  {% else %}
+  <div class="panel"><h2>Graph</h2>
+    <p style="padding:0 16px">Query the knowledge graphs of this Shelf's members: only those you may read.</p>
+    <p style="padding:0 16px 12px"><a class="btn-pill btn-accent btn-sm" href="/graph?{{ {'shelf': s.id}|urlencode }}">{{ icon("graph") }} Query this Shelf</a></p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

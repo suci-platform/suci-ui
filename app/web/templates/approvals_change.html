@@ -24,6 +24,7 @@
       <td><pre class="mono small" tabindex="0" style="margin:0;white-space:pre-wrap">{{ before }}</pre></td>
       <td><pre class="mono small" tabindex="0" style="margin:0;white-space:pre-wrap">{{ after }}</pre></td></tr></tbody></table>
   </div>
+  {% if c.kind.startswith("shelf.") and c.diff and c.diff.after %}{% include "_shelf_change.html" %}{% endif %}
   {% if card_note %}<p class="notice" role="status">{{ card_note }}</p>{% endif %}
   {% if card %}{% include "_model_card.html" %}
   <p><a class="btn-pill btn-ghost btn-sm" href="/library-exam/card?{{ {'id': card.cardId}|urlencode }}">Open the card and its history</a></p>{% endif %}

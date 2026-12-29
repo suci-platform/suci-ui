@@ -244,6 +244,55 @@ class BackendClient:
     def exam_report(self, ident, run_id: str) -> dict:
         return self._get(f"/exams/runs/{quote(run_id, safe='')}/report", ident)
 
+    # ----------------------------------------------------------------------------------------------------------------------- shelves
+    def shelves(self, ident, kind: str | None = None, under: str | None = None, cursor: str | None = None) -> dict:
+        """{shelves, cursor}: a page of the Shelves this person sees, never a total."""
+        params = {k: v for k, v in (("kind", kind), ("under", under), ("cursor", cursor)) if v}
+        return self._get("/shelves", ident, params=params or None)
+
+    def shelf(self, ident, shelf_id: str) -> dict:
+        """One Shelf; `rule` and `nodes` are there for editors only, `etag` for changes."""
+        return self._get(f"/shelves/{quote(shelf_id, safe='')}", ident)
+
+    def shelf_create(self, ident, body: dict) -> dict:
+        return self._send("POST", "/shelves", ident, json=body)
+
+    def shelf_patch(self, ident, shelf_id: str, body: dict, etag: str) -> dict:
+        return self._send("PATCH", f"/shelves/{quote(shelf_id, safe='')}", ident, json=body, headers_extra={"If-Match": etag})
+
+    def shelf_retire(self, ident, shelf_id: str) -> None:
+        self._send("DELETE", f"/shelves/{quote(shelf_id, safe='')}", ident)
+
+    def shelf_members(self, ident, shelf_id: str, cursor: str | None = None, valid_at: str | None = None, known_at: str | None = None) -> dict:
+        """{members, cursor}."""
+        params = {k: v for k, v in (("cursor", cursor), ("validAt", valid_at), ("knownAt", known_at)) if v}
+        return self._get(f"/shelves/{quote(shelf_id, safe='')}/members", ident, params=params or None)
+
+    def shelf_add_member(self, ident, shelf_id: str, node: str, effect: str = "INCLUDE", pinned: int | None = None) -> None:
+        self._send("POST", f"/shelves/{quote(shelf_id, safe='')}/members", ident,
+                   json={"members": [{"node": node, "effect": effect, "pinnedEditionNo": pinned}]})
+
+    def shelf_remove_member(self, ident, shelf_id: str, node: str, effect: str | None = None) -> None:
+        self._send("DELETE", f"/shelves/{quote(shelf_id, safe='')}/members", ident,
+                   params={"node": node, **({"effect": effect} if effect else {})})
+
+    def shelf_share(self, ident, shelf_id: str, principal: str, role: str, reason: str) -> dict:
+        """{state: SHARED}, or {changeId, state: PROPOSED, reason} when a second person must approve."""
+        return self._send("POST", f"/shelves/{quote(shelf_id, safe='')}/shares", ident, json={"principal": principal, "role": role, "reason": reason})
+
+    def shelf_revoke(self, ident, shelf_id: str, principal: str) -> None:
+        self._send("DELETE", f"/shelves/{quote(shelf_id, safe='')}/shares/{quote(principal, safe='')}", ident)
+
+    def shelf_propose(self, ident, shelf_id: str, action: str, home: str, reason: str) -> dict:
+        return self._send("POST", f"/shelves/{quote(shelf_id, safe='')}/proposals", ident, json={"action": action, "home": home, "reason": reason})
+
+    def rule_validate(self, ident, rule: str) -> dict:
+        return self._send("POST", "/shelves/rules/validate", ident, json={"rule": rule})
+
+    def rule_preview(self, ident, rule: str) -> dict:
+        """{members}: the first page only, under the author's own scope."""
+        return self._send("POST", "/shelves/rules/preview", ident, json={"rule": rule})
+
     # ------------------------------------------------------------------------------------------------------------------------- dock
     def acquisitions(self, ident, volume: str | None = None, limit: int = 50) -> list:
         """Mine, newest first; or a Volume's (for those who write there)."""

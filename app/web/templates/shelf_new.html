@@ -1,0 +1,28 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}New · Shelves · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/shelves">Shelves</a><span aria-hidden="true">›</span><b aria-current="page">New</b></nav>
+  <h1>{{ icon("shelf") }} New Shelf or Study Table</h1>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <form class="panel form" method="post" action="/shelves/new" style="padding:12px 16px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>What<select class="field" name="kind">
+      <option value="SHELF"{% if form.kind == "SHELF" %} selected{% endif %}>Shelf (homed in a Library or Wing)</option>
+      <option value="STUDY_TABLE"{% if form.kind == "STUDY_TABLE" %} selected{% endif %}>Study Table (personal, picked by hand, expires)</option></select></label>
+    <label>Name<input class="field" name="name" maxlength="200" value="{{ form.name }}"></label>
+    <label>Description<input class="field" name="description" value="{{ form.description }}"></label>
+    <label>Home (Library or Wing; optional for a Study Table)<input class="field mono" name="home" value="{{ form.home }}" placeholder="ou=Risk,o=Bank"></label>
+    <label>Days (Study Table only; 30 if empty, 90 at most)<input class="field" type="number" name="days" min="1" max="90" value="{{ form.days }}"></label>
+    <label>Members (Shelf only)<select class="field" name="mode">{% for m in modes %}<option value="{{ m }}"{% if form.mode == m %} selected{% endif %}>{{ {"STATIC": "Static: picked by hand", "DYNAMIC": "Dynamic: by a rule", "HYBRID": "Hybrid: a rule, plus and minus hand picks"}[m] }}</option>{% endfor %}</select></label>
+    <label>Rule (dynamic and hybrid)<textarea class="field mono" name="rule" rows="8" placeholder='{{ example }}'>{{ form.rule }}</textarea></label>
+    <div style="display:flex;gap:10px">
+      <button class="btn-pill btn-accent" type="submit" name="action" value="create">Create</button>
+      <button class="btn-pill btn-ghost" type="submit" name="action" value="validate">Validate rule</button>
+      <button class="btn-pill btn-ghost" type="submit" name="action" value="preview">Preview rule</button>
+    </div>
+  </form>
+  {% include "_shelf_rule_result.html" %}
+</div>
+{% endblock %}

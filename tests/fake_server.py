@@ -24,6 +24,7 @@ PROFILES = {
 PASSWORDS = {"priya": "priya-long-password", "root": "root-long-password!"}
 LIBRARY = {"label": "Library", "items": [{"href": "/stacks", "icon": "library", "label": "Stacks", "note": "Browse", "separator": False},
                                          {"separator": True},
+                                         {"href": "/shelves", "icon": "shelf", "label": "Shelves", "note": "Focus groups", "separator": False},
                                          {"href": "/search", "icon": "search", "label": "Search", "note": "Find passages", "separator": False},
                                          {"href": "/time-machine", "icon": "time", "label": "Time Machine", "note": "As of any date", "separator": False, "planned": "S14"}]}
 ADMIN = {"label": "Admin", "items": [{"href": "/admin/access", "icon": "shield", "label": "Access explorer", "note": "Who can see what", "separator": False}]}
@@ -66,6 +67,7 @@ class FakeSuciServer:
         self._init_search()
         self._init_changes()
         self._init_feed_exam()
+        self._init_shelves()
         self.hold_flags: dict | None = None             # None: the reviewer may do everything; a test can set the `you` flags it wants
         self.holds_db: dict[str, dict] = {
             "h-1": self.make_hold("h-1", "Credit Policy 3", acquirer="ted", report="@prefix sh: <http://www.w3.org/ns/shacl#> .\n[] sh:resultMessage \"owner is missing\" ."),
@@ -120,6 +122,68 @@ class FakeSuciServer:
         h["resolution"] = "RELEASED" if action == "release" else "WITHDRAWN"
         h.update(resolvedAt="2027-03-03T10:00:00Z", resolvedBy=user, note=body.get("reason"))
         return ok({"resolution": h["resolution"]})
+
+    # ------------------------------------------------------------------------------------------------------------------ shelves (S13)
+    def _init_shelves(self):
+        """priya edits her Study Table and only views the Risk Shelf; "sh-hidden" is nobody's to see; root edits the Risk Shelf."""
+        self.shelf_calls: list[dict] = []
+        base = {"state": "ACTIVE", "version": 1, "expiresAt": None, "rule": None, "nodes": [], "etag": '"e1"'}
+        self.shelves_db = {
+            "sh-risk": {**base, "id": "sh-risk", "kind": "SHELF", "home": "ou=Risk,o=Bank", "owner": "root", "name": "Model Risk",
+                        "description": "<script>alert(3)</script>", "mode": "HYBRID", "rule": '{"under":["ou=Risk,o=Bank"]}',
+                        "nodes": [{"callNumber": self.VOL, "effect": "EXCLUDE", "pinnedEditionNo": None}]},
+            "sh-mine": {**base, "id": "sh-mine", "kind": "STUDY_TABLE", "home": None, "owner": "priya", "name": "My reading", "description": None,
+                        "mode": "STATIC", "expiresAt": "2027-04-01T00:00:00Z"}}
+
+    def shelves(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        done = lambda: httpx.Response(204, headers=hdr)
+        params = dict(req.url.params)
+        parts = path.split("/")[4:]                       # after /api/v1/shelves
+        self.shelf_calls.append({"method": method, "parts": parts, "params": params, "body": body, "ifMatch": req.headers.get("If-Match")})
+
+        def view(s):
+            editable = s["owner"] == user or user == "root"
+            return s | {"editable": editable, "rule": s["rule"] if editable else None, "nodes": s["nodes"] if editable else None}
+        member = {"callNumber": self.VOL, "title": "Credit Policy", "editionNo": 3, "cardId": "k-3", "via": "RULE"}
+        if parts[:1] == ["rules"]:
+            if "Secret" in body["rule"]:
+                return refuse(404, "SUC-1004", "There is no node ou=Secret,o=Bank.")
+            return ok({"rule": body["rule"]} if parts[1] == "validate" else {"members": [member]})
+        if not parts:
+            if method == "POST":
+                if body.get("home") == "ou=Secret,o=Bank":
+                    return refuse(404, "SUC-1004", "There is no node ou=Secret,o=Bank.")
+                new = {**self.shelves_db["sh-mine"], "id": "sh-new", "owner": user, "kind": body["kind"], "name": body["name"]}
+                self.shelves_db["sh-new"] = new
+                return ok(view(new), 201)
+            rows = [view(s) for s in self.shelves_db.values() if params.get("kind") in (None, s["kind"])]
+            return ok({"shelves": rows, "cursor": None if params.get("cursor") else "page2"})
+        s = self.shelves_db.get(parts[0])
+        if not s:
+            return refuse(404, "SUC-1004", f"There is no shelf {parts[0]}.")
+        v = view(s)
+        if method == "GET" and len(parts) == 1:
+            return ok(v)
+        if method == "GET":
+            return ok({"members": [] if params.get("cursor") else [member], "cursor": None if params.get("cursor") else "m2"})
+        if not v["editable"]:
+            return refuse(403, "SUC-1003", "Editing this shelf needs content.curate at its home or an EDIT share.")
+        if method == "PATCH":
+            return ok(v) if req.headers.get("If-Match") == s["etag"] else refuse(409, "SUC-1009", "The shelf changed since it was read.")
+        if len(parts) == 1:
+            del self.shelves_db[parts[0]]
+            return done()
+        if parts[1] == "members":
+            node = body.get("members", [{}])[0].get("node") or params.get("node")
+            return refuse(404, "SUC-1004", f"There is no node {node}.") if "Secret" in node else done()
+        if parts[1] == "shares":
+            if method == "DELETE":
+                return done()
+            if body["role"] == "VIEW":
+                return ok({"state": "SHARED"})
+            return ok({"changeId": "chg-share", "state": "PROPOSED", "reason": "An EDIT share needs approval."}, 202)
+        return ok({"changeId": "chg-move", "state": "PROPOSED", "reason": "needs approval"}, 202)
 
     # ------------------------------------------------------------------------------------------------- change feed, cards, exams (S12)
     def _init_feed_exam(self):
@@ -526,6 +590,8 @@ class FakeSuciServer:
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+        if path == "/api/v1/shelves" or path.startswith("/api/v1/shelves/"):
+            return self.shelves(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/feed":
             return self.feed(method, dict(req.url.params), claims["sub"], refuse, hdr)
         if path.startswith(("/api/v1/models/", "/api/v1/exams")):

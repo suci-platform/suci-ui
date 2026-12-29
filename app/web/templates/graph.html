@@ -11,6 +11,7 @@
   <div class="panel form"><h2>Query</h2>
     <form method="post" action="/graph" style="padding:0 16px 12px">
       <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if form.shelf %}<input type="hidden" name="shelf" value="{{ form.shelf }}"><p class="notice">Narrowed to one <a href="/shelves/{{ form.shelf|urlencode }}">Shelf</a>: only its members that you may read. <a href="/graph">Leave the Shelf</a></p>{% endif %}
       <label>SPARQL (at most {{ max_query // 1024 }} KiB)<textarea class="field mono" name="query" rows="8" maxlength="{{ max_query }}" required style="width:100%">{{ form.query }}</textarea></label>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
         <label>Under (Call Number, optional)<input class="field mono" name="under" value="{{ form.under }}"></label>

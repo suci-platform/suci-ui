@@ -1,0 +1,27 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Shelves · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("shelf") }} Shelves</h1>
+  <p class="lead">Focus groups across the Library. A Shelf selects; it never grants: you see only the members you may read.</p>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  <form class="toolbar" method="get" action="/shelves">
+    <label>Kind<select class="field" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}"{% if kind == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Homed under (optional Call Number)<input class="field" name="under" value="{{ under }}" placeholder="ou=Risk,o=Bank"></label>
+    <button class="btn-pill btn-ghost" type="submit">Show</button>
+    <a class="btn-pill btn-accent" href="/shelves/new">New</a>
+  </form>
+  <div class="panel"><h2>Yours to see</h2>
+    {% if shelves %}<table><thead><tr><th>Name</th><th>Kind</th><th>Home</th><th>Owner</th><th>Expires</th></tr></thead>
+      <tbody>{% for s in shelves %}<tr>
+        <td><a href="/shelves/{{ s.id|urlencode }}"><b>{{ s.name }}</b></a><div class="small muted">{{ s.description or "" }}</div></td>
+        <td><span class="badge">{{ "Study Table" if s.kind == "STUDY_TABLE" else (s.mode|title) }}</span></td>
+        <td class="cn small">{{ s.home or "" }}</td><td class="small">{{ s.owner }}</td>
+        <td class="mono small">{{ (s.expiresAt or "")[:10] }}</td>
+      </tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">No Shelf that you may see here.</p>{% endif %}
+  </div>
+  {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="{{ more }}">Load more {{ icon("arrow-right") }}</a></p>{% endif %}
+</div>
+{% endblock %}

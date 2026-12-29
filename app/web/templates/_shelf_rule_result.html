@@ -1,0 +1,5 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% if checked is defined %}<div class="panel"><h2>The rule is valid</h2><pre class="mono small" tabindex="0" style="padding:0 16px;white-space:pre-wrap">{{ checked }}</pre></div>{% endif %}
+{% if preview is defined %}<div class="panel"><h2>Preview: the first that the rule selects, as you see them</h2>
+  {% if preview %}{% with rows = preview %}{% include "_shelf_members.html" %}{% endwith %}{% else %}<p class="empty">Nothing that you may read matches this rule.</p>{% endif %}
+</div>{% endif %}
