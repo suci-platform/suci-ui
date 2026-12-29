@@ -82,11 +82,11 @@ VENDORED = {"sigma": ("3.0.3", "sigma/sigma.min.js"), "graphology": ("0.26.0", "
 
 
 def test_every_vendored_library_is_there_with_its_own_mit_licence_and_in_the_notice(c):
-    notice = (ROOT / "NOTICE").read_text()
+    notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
     for name, (version, file) in VENDORED.items():
         folder = (STATIC / "vendor" / file).parent
         assert (STATIC / "vendor" / file).stat().st_size > 1000
-        lic = (folder / "LICENSE.txt").read_text()
+        lic = (folder / "LICENSE.txt").read_text(encoding="utf-8")
         assert "Permission is hereby granted, free of charge" in lic and "THE SOFTWARE IS PROVIDED \"AS IS\"" in lic
         assert re.search(rf"{re.escape(name)} {re.escape(version)}\b.*MIT", notice), name
         assert c.get("/static/vendor/" + file).status_code == 200
@@ -94,24 +94,24 @@ def test_every_vendored_library_is_there_with_its_own_mit_licence_and_in_the_not
 
 def test_nothing_is_fetched_from_elsewhere():
     for f in list((STATIC / "js").glob("suci_explorer*.js")) + [ROOT / "app/web/templates/explorer.html"]:
-        text = f.read_text()
+        text = f.read_text(encoding="utf-8")
         assert not re.search(r"https?://(?!www\.w3\.org)", text.replace("https://example.org/", "")), f
     for f in (STATIC / "vendor").rglob("*.js"):
-        assert "sourceMappingURL" not in f.read_text(), f
+        assert "sourceMappingURL" not in f.read_text(encoding="utf-8"), f
 
 
 def test_the_explorer_is_drawn_with_the_themes_variables_not_colours_of_its_own():
-    js = (STATIC / "js" / "suci_explorer.js").read_text()
+    js = (STATIC / "js" / "suci_explorer.js").read_text(encoding="utf-8")
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b", re.sub(r"'#000'", "", js)), "a colour literal"
     used = set(re.findall(r"--d-[a-z0-9-]+", js))
-    themes = (STATIC / "themes" / "suci-themes.css").read_text()
+    themes = (STATIC / "themes" / "suci-themes.css").read_text(encoding="utf-8")
     assert used and all(v + ":" in themes for v in used), used - {v for v in used if v + ":" in themes}
-    css = (STATIC / "css" / "suci.css").read_text().split("/* -----", 1)[0] and (STATIC / "css" / "suci.css").read_text()
+    css = (STATIC / "css" / "suci.css").read_text(encoding="utf-8").split("/* -----", 1)[0] and (STATIC / "css" / "suci.css").read_text(encoding="utf-8")
     block = css[css.index(".explorer-wrap"):]
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b", block)
 
 
 def test_the_layout_runs_in_a_worker_that_loads_the_vendored_forceatlas2():
-    w = (STATIC / "js" / "suci_explorer_layout.worker.js").read_text()
+    w = (STATIC / "js" / "suci_explorer_layout.worker.js").read_text(encoding="utf-8")
     assert "importScripts('/static/vendor/forceatlas2/webworker.js')" in w
-    assert "new Worker(" in (STATIC / "js" / "suci_explorer.js").read_text()
+    assert "new Worker(" in (STATIC / "js" / "suci_explorer.js").read_text(encoding="utf-8")
