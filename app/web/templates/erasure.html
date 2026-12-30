@@ -1,0 +1,14 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Erasure · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/governance/privacy">Privacy</a><span aria-hidden="true">›</span><b aria-current="page">Erasure</b></nav>
+  <h1>Erasure</h1>{{ proposed(change) }}
+  <div class="facts"><div><small>State</small><span class="badge">{{ r.state|lower }}</span></div><div><small>Basis</small>{{ r.basis }}</div><div><small>Proposed by</small>{{ r.proposedBy }}</div>{% if r.approvedBy %}<div><small>Approved by</small>{{ r.approvedBy }}</div>{% endif %}{% if r.caseId %}<div><small>Case</small><a href="/governance/privacy/cases/{{ r.caseId|urlencode }}">Open</a></div>{% endif %}</div>
+  <div class="panel"><h2>Editions</h2><table><thead><tr><th>Document</th><th>Edition</th><th>State</th><th></th></tr></thead><tbody>{% for e in r.editions or [] %}<tr><td class="cn">{{ e.callNumber }}</td><td class="ed">@{{ e.edition }}</td><td><span class="badge">{{ e.state|lower }}</span>{% if e.failure %}<div class="small">{{ e.failure }}</div>{% endif %}</td><td>
+    {% if e.certificateId %}<a href="/governance/certificates/{{ e.certificateId|urlencode }}">Certificate</a>{% elif r.state == "APPROVED" %}<form method="post" action="/governance/privacy/erasures/{{ r.erasureId|urlencode }}/editions/{{ e.cardId|urlencode }}/destroy">{{ token(csrf) }}<label><input type="checkbox" name="sure" value="yes" required> This cannot be undone</label> <button class="btn-pill btn-ghost btn-sm" type="submit">Destroy</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  {% if r.state == "PROPOSED" %}<form class="panel form" method="post" action="/governance/privacy/erasures/{{ r.erasureId|urlencode }}/approve"><h2>Approve</h2>{{ token(csrf) }}{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose approval</button></form>{% endif %}
+</div>
+{% endblock %}

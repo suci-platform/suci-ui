@@ -14,5 +14,7 @@
     <div><small>Finished</small><span class="mono small">{{ (run.finishedAt or "")[:19]|replace("T", " ") or "—" }}</span></div>
   </div>
   <p class="muted small">Withheld counts dependents whose owners cannot read the new Edition: no task is made for them.</p>
+  {% if grants %}<div class="panel"><h2>Unreviewed break-glass</h2><ul class="plain">{% for g in grants %}<li><a href="/governance/break-glass/{{ g.grantId|urlencode }}">{{ g.person }} at <span class="cn">{{ g.node }}</span></a></li>{% endfor %}</ul></div>{% endif %}
+  {% if crossings %}<div class="panel"><h2>Unreviewed crossings</h2><ul class="plain">{% for x in crossings %}<li><a href="/governance/walls/crossings">{{ x.person }}, until {{ x.ends[:16]|replace("T", " ") }}</a></li>{% endfor %}</ul></div>{% endif %}
 </div>
 {% endblock %}

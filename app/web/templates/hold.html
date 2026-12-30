@@ -1,0 +1,17 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Matter · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/governance/holds">Legal holds</a><span aria-hidden="true">›</span><b aria-current="page">{{ m.code }}</b></nav>
+  <h1>{{ m.code }}</h1>{{ proposed(change) }}
+  <div class="facts"><div><small>State</small><span class="badge">{{ m.state|lower }}</span></div><div><small>Opened by</small>{{ m.openedBy }}</div><div><small>Opened</small>{{ when(m.openedAt) }}</div>{% if m.releasedAt %}<div><small>Released</small>{{ when(m.releasedAt) }}</div>{% endif %}
+    <div><small>Title</small>{% if title %}{{ title }}{% else %}<a href="/governance/holds/{{ m.matterId|urlencode }}?title=1">Show</a>{% endif %}</div></div>
+  <div class="panel"><h2>Holds</h2><table><tbody>{% for s in m.scopes %}<tr><td><span class="badge">{{ s.kind|lower }}</span></td><td class="cn">{{ s.node or s.card or s.person }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if custodians %}<div class="panel"><h2>Custodians</h2><table><thead><tr><th>Person</th><th>Notified</th><th>Acknowledged</th></tr></thead><tbody>{% for c in custodians %}<tr><td>{{ c.person }}</td><td>{{ when(c.notifiedAt) }}</td><td>{{ when(c.acknowledgedAt) }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  {% if m.state == "OPEN" %}<form class="panel form" method="post" action="/governance/holds/{{ m.matterId|urlencode }}/scopes"><h2>Hold more</h2>{{ token(csrf) }}
+    <label>Hold<select class="field" name="kind">{% for k in kinds %}<option value="{{ k }}">{{ k|title }}</option>{% endfor %}</select></label><label>Call Number, Edition card id or person<input class="field" name="value" required></label><button class="btn-pill btn-accent" type="submit">Add at once</button></form>
+  <form class="panel form" method="post" action="/governance/holds/{{ m.matterId|urlencode }}/release"><h2>Propose release</h2>{{ token(csrf) }}{{ reason_field() }}<button class="btn-pill btn-ghost" type="submit">Propose</button></form>{% endif %}
+</div>
+{% endblock %}

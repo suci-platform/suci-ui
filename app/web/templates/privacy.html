@@ -1,0 +1,15 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Privacy · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("users") }} Privacy</h1>{{ proposed(change) }}
+  {% if cases is not none %}<div class="panel"><h2>DSAR cases</h2>{% if cases %}<table><thead><tr><th>Case</th><th>State</th><th>Proposed</th><th>Ends</th></tr></thead><tbody>{% for x in cases %}<tr><td><a class="mono small" href="/governance/privacy/cases/{{ x.caseId|urlencode }}">{{ x.caseId }}</a></td><td><span class="badge">{{ x.state|lower }}</span></td><td>{{ when(x.proposedAt) }}</td><td>{{ when(x.expiresAt) }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No case.</p>{% endif %}</div>
+  <form class="panel form" method="post" action="/governance/privacy/cases"><h2>Propose a case</h2>{{ token(csrf) }}<label>The subject's names and identifiers, one per line (sealed)<textarea class="field" name="names" rows="4" required autocomplete="off"></textarea></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>{% endif %}
+  {% if erasures is not none %}<div class="panel"><h2>Erasures</h2>{% if erasures %}<table><thead><tr><th>Erasure</th><th>Basis</th><th>State</th><th>Proposed by</th></tr></thead><tbody>{% for r in erasures %}<tr><td><a class="mono small" href="/governance/privacy/erasures/{{ r.erasureId|urlencode }}">{{ r.erasureId }}</a></td><td>{{ r.basis }}</td><td><span class="badge">{{ r.state|lower }}</span></td><td>{{ r.proposedBy }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No erasure.</p>{% endif %}</div>
+  <form class="panel form" method="post" action="/governance/privacy/erasures"><h2>Propose an erasure</h2>{{ token(csrf) }}
+    <label>Basis<select class="field" name="basis"><option value="DSAR">A DSAR case</option><option value="RETENTION">Retention</option><option value="ORDER">An order</option></select></label><label>Case id (for a DSAR)<input class="field" name="case"></label>
+    <label>Edition card ids, one per line<textarea class="field" name="cards" rows="3" required></textarea></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>{% endif %}
+</div>
+{% endblock %}

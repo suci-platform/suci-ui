@@ -1,0 +1,18 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Walls · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("shield") }} Information walls</h1>{{ proposed(change) }}
+  <p><a class="btn-pill btn-ghost btn-sm" href="/governance/walls/crossings">Crossings</a></p>
+  <div class="panel">{% if walls %}<table><thead><tr><th>Wall</th><th>State</th><th>Protects</th></tr></thead><tbody>{% for x in walls %}<tr>
+    <td><a href="/governance/walls/{{ x.wallId|urlencode }}"><b>{{ x.code }}</b></a></td><td><span class="badge">{{ x.state|lower }}</span></td>
+    <td>{% for n in x.nodes %}<div class="cn small">{{ n }}</div>{% endfor %}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No wall to show.</p>{% endif %}</div>
+  <form class="panel form" method="post" action="/governance/walls"><h2>Raise a wall</h2>{{ token(csrf) }}
+    <label>Code<input class="field" name="code" required></label>
+    <label>Nodes it protects, one Call Number per line<textarea class="field" name="nodes" rows="3" required></textarea></label>
+    {{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Raise</button>
+    <p class="muted small">A wall applies at once, with no insiders until a second person approves them.</p></form>
+</div>
+{% endblock %}

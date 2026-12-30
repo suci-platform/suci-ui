@@ -1,0 +1,5 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. What the governance pages share. A sealed field is never filled again. #}
+{% macro proposed(change) %}{% if change %}<p class="notice"><a href="/admin/approvals/change?{{ {'id': change}|urlencode }}">Open the change</a></p>{% endif %}{% endmacro %}
+{% macro token(csrf) %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% macro reason_field(label="Reason", name="reason") %}<label>{{ label }}<input class="field" name="{{ name }}" required maxlength="1000" autocomplete="off"></label>{% endmacro %}
+{% macro when(t) %}<span class="mono small nowrap">{{ (t or "")[:16]|replace("T", " ") or "—" }}</span>{% endmacro %}

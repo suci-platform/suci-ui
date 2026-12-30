@@ -1,0 +1,11 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Hold notices · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>Hold notices</h1>
+  <div class="panel">{% if items %}<table><thead><tr><th>Matter</th><th>Instruction</th><th></th></tr></thead><tbody>{% for n in items %}<tr><td><b>{{ n.code }}</b></td><td>{{ n.instruction }}</td><td>
+    <form method="post" action="/governance/holds/{{ n.matterId|urlencode }}/acknowledge">{{ token(csrf) }}<button class="btn-pill btn-accent btn-sm" type="submit">Acknowledge</button></form></td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No notice waits for you.</p>{% endif %}</div>
+</div>
+{% endblock %}

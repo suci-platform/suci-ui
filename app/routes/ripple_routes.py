@@ -12,16 +12,34 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from app.core import workflow_paths
 from app.core.backend import BackendError
 from app.routes.admin_routes import _gate, _refused
 from app.routes.common import not_found, page
+from app.routes.governance import optional
 
 router = APIRouter()
 
-KINDS = {"ripple.quote": "Quotes a changed figure", "ripple.citation": "Cites a changed document", "ripple.pin": "Pinned to an earlier Edition"}
+KINDS = {"ripple.quote": "Quotes a changed figure", "ripple.citation": "Cites a changed document", "ripple.pin": "Pinned to an earlier Edition",
+         "review.step": "Review before publication", "disposition.review": "Retention is due", "hold.notice": "Legal hold notice",
+         "dsar.review": "Data subject review", "breakglass.review": "Break-glass to review", "crossing.review": "Crossing to review"}
 STATES = {"open": "Open", "done": "Done", "dismissed": "Dismissed"}
 SECTIONS = (("NUMBERS", "Numbers"), ("TRIPLES", "Statements"), ("TEXT", "Text"))
 EXPIRED = "This form has expired. Please try again."
+# the S17 kinds that are worked on a screen of their own (the server's sentence still names the task)
+DOORS = {"disposition.review": "/governance/disposition", "hold.notice": "/governance/holds/notices",
+         "breakglass.review": "/governance/break-glass", "crossing.review": "/governance/walls/crossings"}
+
+
+def door(t: dict) -> str | None:
+    """Where a task of an S17 kind is done, or None (a ripple task is done on its own page)."""
+    kind = t.get("kind")
+    if kind == "dsar.review":
+        return "/governance/privacy/tasks/" + quote(str(t.get("taskId")), safe="")
+    if kind == "review.step":
+        run = t.get(workflow_paths.TASK_RUN_FIELD)
+        return "/governance/workflows/runs/" + quote(str(run), safe="") if run else None
+    return DOORS.get(kind)
 
 
 def _status(e: BackendError) -> int:
@@ -101,7 +119,7 @@ def tasks(request: Request, state: str = "open"):
         rows = request.app.state.backend.tasks(who, state)
     except BackendError as e:
         return not_found(request, who) if e.status in (403, 404) else _refused(request, who, e, "Tasks")
-    return page(request, "tasks.html", who, rows=rows, state=state, states=STATES, kinds=KINDS, notices=_notices(request, who))
+    return page(request, "tasks.html", who, rows=rows, state=state, states=STATES, kinds=KINDS, door=door, notices=_notices(request, who))
 
 
 def _task(request: Request, who, task_id: str, notice: str | None = None, status_code: int = 200, note: str = ""):
@@ -109,7 +127,7 @@ def _task(request: Request, who, task_id: str, notice: str | None = None, status
         t = request.app.state.backend.task(who, task_id)
     except BackendError as e:
         return not_found(request, who) if e.status in (403, 404) else _refused(request, who, e, "Task")
-    return page(request, "task.html", who, status_code=status_code, t=t, kinds=KINDS, notice=notice, note=note, value_words=value_words,
+    return page(request, "task.html", who, status_code=status_code, t=t, kinds=KINDS, notice=notice, note=note, value_words=value_words, door=door(t),
                 csrf=request.app.state.auth.csrf(who))
 
 
@@ -143,9 +161,11 @@ def ripple(request: Request, card_id: str):
         return go
     try:
         run = request.app.state.backend.ripple_run(who, card_id)
+        grants = optional(lambda: request.app.state.backend.gov(who, "GET", ("break-glass", "unreviewed"))["items"])
+        crossings = optional(lambda: request.app.state.backend.gov(who, "GET", ("walls", "crossings", "unreviewed"))["items"])
     except BackendError as e:
         return not_found(request, who) if e.status in (403, 404) else _refused(request, who, e, "Ripple")
-    return page(request, "ripple.html", who, run=run)
+    return page(request, "ripple.html", who, run=run, grants=grants, crossings=crossings)
 
 
 def _owner(request: Request, who, volume_id: str, notice: str | None = None, status_code: int = 200, form: dict | None = None):

@@ -5,6 +5,8 @@ the tests check that the console draws exactly them.
 """
 from __future__ import annotations
 
+from tests.fake_governance import governance_door
+
 import base64
 import hashlib
 import hmac
@@ -37,6 +39,8 @@ def _unb64(s: str) -> bytes:
 
 
 class FakeSuciServer:
+    elevated = ()                               # who reads under break-glass or a crossing now (S17)
+
     def __init__(self, node: str = "suci-1"):
         self.node = node
         self.sessions: dict[str, str] = {}
@@ -706,6 +710,9 @@ class FakeSuciServer:
             return self.ontology(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/reading-rooms" or path.startswith("/api/v1/reading-rooms/"):
             return self.rooms_door(req, method, path, claims["sub"], body, refuse, hdr)
+        if path.startswith(("/api/v1/walls", "/api/v1/break-glass", "/api/v1/holds", "/api/v1/retention", "/api/v1/dispositions",
+                            "/api/v1/certificates", "/api/v1/dsar", "/api/v1/erasures", "/api/v1/workflows")):
+            return governance_door(self, req, method, path[len("/api/v1/"):], claims["sub"], body, refuse, hdr)
         if path.startswith(("/api/v1/tasks", "/api/v1/notices", "/api/v1/ripples/", "/api/v1/volumes/")) or path == "/api/v1/editions/diff" \
                 or (path.startswith("/api/v1/editions/") and path.endswith("/affected")):
             return self.ripple(req, method, path, claims["sub"], body, refuse, hdr)

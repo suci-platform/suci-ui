@@ -1,0 +1,15 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Certificate · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>Certificate of destruction</h1>
+  <div class="facts"><div><small>Document</small><span class="cn">{{ c.callNumber }}</span></div><div><small>Edition</small><span class="ed">@{{ c.edition }}</span></div><div><small>Destroyed</small>{{ when(c.at) }}</div><div><small>Signature</small><span class="badge">{{ "verified by the server" if c.verified else "NOT verified" }}</span></div></div>
+  <div class="panel"><h2>What it certifies</h2><table><tbody>
+    {% for label, v in [("Certificate", c.certificateId), ("Edition card", c.cardId), ("Key", c.keyId), ("Key wiped", c.keyWipedAt), ("Basis", c.basis), ("Detail", c.detail), ("Decided by", c.decidedBy), ("Approved by", c.approvedBy), ("Destroyed by", c.destroyedBy), ("Signing key", c.signingKeyId)] %}<tr><th>{{ label }}</th><td class="mono small">{{ v if v else "—" }}</td></tr>{% endfor %}
+    {% for k, n in (c.removed or {}).items() %}<tr><th>Removed: {{ k }}</th><td class="mono">{{ n }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="panel"><h2>Signed body</h2><pre class="mono small" style="padding:12px 16px;white-space:pre-wrap;word-break:break-all">{{ c.body }}</pre></div>
+  <p><a class="btn-pill btn-ghost btn-sm" href="{{ path }}?download=1">Download to check offline</a></p>
+</div>
+{% endblock %}

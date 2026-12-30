@@ -1,0 +1,10 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Sealed reason · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="{{ back }}">{{ back_label }}</a><span aria-hidden="true">›</span><b aria-current="page">Reason</b></nav>
+  <h1>Sealed reason</h1><div class="panel">{% if reason %}<p style="padding:14px 16px">{{ reason }}</p>{% else %}<p class="empty">The server returned no reason.</p>{% endif %}</div>
+</div>
+{% endblock %}

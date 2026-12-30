@@ -1,0 +1,24 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Wall · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/governance/walls">Walls</a><span aria-hidden="true">›</span><b aria-current="page">{{ wall.code }}</b></nav>
+  <h1>{{ wall.code }}</h1>{{ proposed(change) }}
+  <div class="facts"><div><small>State</small><span class="badge">{{ wall.state|lower }}</span></div><div><small>Raised by</small>{{ wall.createdBy }}</div><div><small>Since</small>{{ when(wall.createdAt) }}</div></div>
+  <div class="panel"><h2>Protects</h2><table><tbody>{% for n in wall.nodes %}<tr><td class="cn">{{ n }}</td><td>
+    <form class="form form-row" method="post" action="/governance/walls/{{ wall.wallId|urlencode }}/nodes/remove">{{ token(csrf) }}<input type="hidden" name="node" value="{{ n }}">{{ reason_field() }}<button class="btn-pill btn-ghost btn-sm" type="submit">Propose removal</button></form></td></tr>{% endfor %}</tbody></table>
+    <form class="form form-row" method="post" action="/governance/walls/{{ wall.wallId|urlencode }}/nodes">{{ token(csrf) }}<label>Add a node<input class="field" name="node" required></label><button class="btn-pill btn-ghost btn-sm" type="submit">Add at once</button></form></div>
+  {% if insiders is not none %}<div class="panel"><h2>Insiders</h2>{% if insiders %}<table><tbody>{% for i in insiders %}{% set kind = "group" if i.group is defined else "person" %}<tr><td>{{ kind }}</td><td><b>{{ i[kind] }}</b></td><td>
+      <form method="post" action="/governance/walls/{{ wall.wallId|urlencode }}/insiders/remove">{{ token(csrf) }}<input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="name" value="{{ i[kind] }}"><button class="btn-pill btn-ghost btn-sm" type="submit">Remove at once</button></form></td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No insiders.</p>{% endif %}</div>
+  {% if not insiders %}<form class="panel form" method="post" action="/governance/walls/{{ wall.wallId|urlencode }}/insiders/first"><h2>Propose the first insiders</h2>{{ token(csrf) }}
+    <label>People, one per line<textarea class="field" name="persons" rows="3"></textarea></label><label>Groups, one per line<textarea class="field" name="groups" rows="2"></textarea></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>{% endif %}{% endif %}
+  <form class="panel form" method="post" action="/governance/walls/{{ wall.wallId|urlencode }}/insiders"><h2>Propose an insider</h2>{{ token(csrf) }}
+    <label>Kind<select class="field" name="kind"><option value="person">Person</option><option value="group">Group</option></select></label><label>Name<input class="field" name="name" required></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>
+  <form class="panel form" method="post" action="/governance/walls/{{ wall.wallId|urlencode }}/crossings"><h2>Propose a crossing</h2>{{ token(csrf) }}
+    <label>Person<input class="field" name="person" required></label><label>Length<input class="field" name="length" type="number" min="1" required></label>
+    <label>Unit<select class="field" name="unit"><option value="days">Days</option><option value="hours">Hours</option></select></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>
+  <form class="panel form" method="post" action="/governance/walls/{{ wall.wallId|urlencode }}/close"><h2>Propose closing the wall</h2>{{ token(csrf) }}{{ reason_field() }}<button class="btn-pill btn-ghost" type="submit">Propose</button></form>
+</div>
+{% endblock %}

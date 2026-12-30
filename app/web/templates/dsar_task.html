@@ -1,0 +1,13 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Review task · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/tasks">Tasks</a><span aria-hidden="true">›</span><b aria-current="page">DSAR review</b></nav>
+  <h1>Review one document for a data subject</h1>
+  <div class="facts"><div><small>Document</small><span class="cn">{{ t.callNumber }}</span></div><div><small>Edition</small><a class="ed" href="/editions/{{ t.cardId|urlencode }}">@{{ t.edition }}</a></div></div>
+  <div class="panel"><h2>The subject's names and identifiers</h2><ul class="plain">{% for n in t.identifiers %}<li>{{ n }}</li>{% endfor %}</ul></div>
+  {% with case_id=t.caseId, hits=t.hits, task=t.taskId %}{% include "_dsar_hits.html" %}{% endwith %}
+</div>
+{% endblock %}

@@ -9,8 +9,8 @@
   <nav style="display:flex;gap:8px;margin:12px 0">{% for k, label in states.items() %}<a class="btn-pill btn-sm {{ 'btn-accent' if state == k else 'btn-ghost' }}" href="/tasks?state={{ k }}"{% if state == k %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
   <div class="panel">{% if rows %}<table><thead><tr><th>Task</th><th>Document</th><th>Why</th><th>Since</th></tr></thead>
     <tbody>{% for t in rows %}<tr>
-      <td><a href="/tasks/{{ t.taskId|urlencode }}">{{ t.sentence }}</a>{% if t.kind == "ripple.pin" %}<div class="small muted">For the Shelf's editors</div>{% endif %}</td>
-      <td><a class="cn" href="/stacks?{{ {'under': t.callNumber}|urlencode }}">{{ t.callNumber }}</a></td>
+      <td><a href="{{ door(t) or '/tasks/' ~ (t.taskId|urlencode) }}">{{ t.sentence }}</a>{% if t.kind == "ripple.pin" %}<div class="small muted">For the Shelf's editors</div>{% endif %}</td>
+      <td>{% if t.callNumber %}<a class="cn" href="/stacks?{{ {'under': t.callNumber}|urlencode }}">{{ t.callNumber }}</a>{% endif %}</td>
       <td>{{ kinds.get(t.kind, t.kind) }}</td>
       <td class="mono small nowrap">{{ (t.replacedAt or t.createdAt or "")[:10] }}</td>
     </tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No {{ states[state]|lower }} tasks.</p>{% endif %}</div>

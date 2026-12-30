@@ -1,0 +1,19 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Break-glass · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("key") }} Break-glass</h1>{{ proposed(change) }}
+  <div class="panel"><h2>Mine, open now</h2>{% if mine %}<table><thead><tr><th>Node</th><th>Mode</th><th>Until</th><th></th></tr></thead><tbody>{% for g in mine %}<tr><td class="cn">{{ g.node }}</td><td><span class="badge">{{ g.mode|lower }}</span></td><td>{{ when(g.ends) }}</td><td>
+    <form method="post" action="/governance/break-glass/{{ g.grantId|urlencode }}/close">{{ token(csrf) }}<button class="btn-pill btn-ghost btn-sm" type="submit">Close now</button></form></td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">You have no break-glass open.</p>{% endif %}</div>
+  {% if unreviewed is not none %}<div class="panel"><h2>Unreviewed</h2>{% if unreviewed %}<table><thead><tr><th>Person</th><th>Node</th><th>Mode</th><th>Opened</th><th>Until</th><th></th></tr></thead><tbody>{% for g in unreviewed %}<tr><td>{{ g.person }}</td><td class="cn">{{ g.node }}</td><td><span class="badge">{{ g.mode|lower }}</span></td><td>{{ when(g.openedAt) }}</td><td>{{ when(g.ends) }}</td><td>
+    <a class="btn-pill btn-ghost btn-sm" href="/governance/break-glass/{{ g.grantId|urlencode }}">Review</a>
+    <form method="post" action="/governance/break-glass/{{ g.grantId|urlencode }}/close">{{ token(csrf) }}<button class="btn-pill btn-ghost btn-sm" type="submit">Close now</button></form></td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Nothing waits for review.</p>{% endif %}</div>{% endif %}
+  <form class="panel form" method="post" action="/governance/break-glass"><h2>Ask for break-glass</h2>{{ token(csrf) }}
+    <label>Node<input class="field" name="node" required></label>
+    <label>Mode<select class="field" name="mode"><option value="APPROVED">A second person approves first</option><option value="EMERGENCY">Emergency (only where the bank has turned it on)</option></select></label>
+    {{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Ask</button></form>
+  <p class="muted small">An approver reads a waiting request's reason from its change on Admin &gt; Approvals.</p>
+</div>
+{% endblock %}

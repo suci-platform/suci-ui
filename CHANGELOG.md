@@ -1,6 +1,16 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Sprint 17: walls, break-glass, records, privacy and review screens
+
+- **Walls (`/governance/walls`) and crossings (`/governance/walls/crossings`).** Walls, their nodes and insiders, proposals to loosen and changes that tighten at once; crossings of one's own, the unreviewed ones, their review and sealed reason.
+- **Break-glass (`/governance/break-glass`).** Ask, close, the unreviewed grants, what was read under one and its review. A banner says when the reader is under break-glass or a crossing, and until when.
+- **Legal holds (`/governance/holds`).** Matters, what they hold, custodians, release; everyone's own hold notices.
+- **Retention, disposition and certificates.** Schedules, bindings and events; items and their three steps; a certificate, downloadable for `suci-admin certificate verify`.
+- **Privacy (`/governance/privacy`).** DSAR cases and hits, the one-document review task, erasures. Words are read only on the Edition's own page.
+- **Review workflows (`/governance/workflows`).** Built from the contract: the server's paths are guesses, all in `app/core/workflow_paths.py`.
+- **Tasks** show the new kinds and lead to their screens; an approver can read a sealed break-glass or crossing reason from its change.
+
 ## Sprint 16: Semantic Diff and Impact Ripple screens
 
 - **Compare Editions (`/diff`; from a Volume in the Stacks, and from a chosen time to now).** Numbers, then statements, then text, old beside new; changes made only by the reading are apart; coarse and too large comparisons say so; one still being worked out offers "Check again".

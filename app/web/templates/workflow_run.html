@@ -1,0 +1,13 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Review · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/tasks">Tasks</a><span aria-hidden="true">›</span><b aria-current="page">Review</b></nav>
+  <h1>Review before publication</h1>
+  <div class="facts"><div><small>Edition</small><a class="mono small" href="/editions/{{ r.cardId|urlencode }}">{{ r.cardId }}</a></div><div><small>Author</small>{{ r.author }}</div><div><small>Step</small>{{ r.step }}</div><div><small>State</small><span class="badge">{{ r.state|lower }}</span></div></div>
+  {% if r.state == "OPEN" %}<form class="panel form" method="post" action="/governance/workflows/runs/{{ run_id|urlencode }}/approve"><h2>Approve this step</h2>{{ token(csrf) }}<button class="btn-pill btn-accent" type="submit">Approve</button></form>
+  <form class="panel form" method="post" action="/governance/workflows/runs/{{ run_id|urlencode }}/reject"><h2>Reject</h2>{{ token(csrf) }}{{ reason_field("One sentence (sealed)", "sentence") }}<button class="btn-pill btn-ghost" type="submit">Reject</button></form>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Legal holds · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("scale") }} Legal holds</h1>
+  <p><a class="btn-pill btn-ghost btn-sm" href="/governance/holds/notices">My hold notices</a></p>
+  <div class="panel">{% if matters %}<table><thead><tr><th>Matter</th><th>State</th><th>Opened</th><th>Holds</th></tr></thead><tbody>{% for m in matters %}<tr>
+    <td><a href="/governance/holds/{{ m.matterId|urlencode }}"><b>{{ m.code }}</b></a></td><td><span class="badge">{{ m.state|lower }}</span></td><td>{{ when(m.openedAt) }}</td>
+    <td>{% for s in m.scopes %}<div class="small"><span class="badge">{{ s.kind|lower }}</span> <span class="cn">{{ s.node or s.card or s.person }}</span></div>{% endfor %}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No matter.</p>{% endif %}</div>
+  <form class="panel form" method="post" action="/governance/holds"><h2>Open a matter</h2>{{ token(csrf) }}
+    <label>Code<input class="field" name="code" required></label><label>Title (sealed)<input class="field" name="title" required autocomplete="off"></label>
+    <label>Hold<select class="field" name="kind">{% for k in kinds %}<option value="{{ k }}">{{ k|title }}</option>{% endfor %}</select></label>
+    <label>Call Number, Edition card id or person<input class="field" name="value" required></label>
+    <label>Custodians to notify, one per line<textarea class="field" name="custodians" rows="3"></textarea></label>
+    <button class="btn-pill btn-accent" type="submit">Open</button><p class="muted small">A hold applies at once; releasing it takes a second person.</p></form>
+</div>
+{% endblock %}

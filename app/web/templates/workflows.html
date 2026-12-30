@@ -1,0 +1,12 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Review workflows · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("check") }} Review workflows</h1>{{ proposed(change) }}
+  <div class="panel">{% if items %}<table><thead><tr><th>Workflow</th><th>Steps</th><th>Id</th></tr></thead><tbody>{% for d in items %}<tr><td><b>{{ d.code }}</b> <span class="badge">v{{ d.version }}</span></td><td>{% for s in d.steps %}<div class="mono small">{{ s.permission }} × {{ s.people }}</div>{% endfor %}</td><td class="mono small">{{ d.definitionId }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No workflow.</p>{% endif %}</div>
+  <form class="panel form" method="post" action="/governance/workflows"><h2>Define a workflow</h2>{{ token(csrf) }}<label>Code<input class="field" name="code" required></label><label>Steps, one per line: a permission, then the number of people (at most five steps)<textarea class="field" name="steps" rows="5" required></textarea></label><button class="btn-pill btn-accent" type="submit">Define</button></form>
+  <form class="panel form" method="post" action="/governance/workflows/bindings"><h2>Propose a binding</h2>{{ token(csrf) }}<label>Node<input class="field" name="node" required></label><label>Workflow<select class="field" name="definition">{% for d in items %}<option value="{{ d.definitionId }}">{{ d.code }} v{{ d.version }}</option>{% endfor %}</select></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>
+</div>
+{% endblock %}

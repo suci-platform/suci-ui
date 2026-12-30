@@ -1,0 +1,22 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Retention · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("time") }} Retention</h1>{{ proposed(change) }}
+  {% if schedules is not none %}<div class="panel"><h2>Schedules</h2>{% if schedules %}<table><thead><tr><th>Code</th><th>Record class</th><th>Period</th><th>From</th><th>Then</th><th>Citation</th><th>Id</th></tr></thead><tbody>{% for s in schedules %}<tr>
+    <td><b>{{ s.code }}</b> <span class="badge">v{{ s.version }}</span></td><td class="mono small">{{ s.recordClass or "—" }}</td><td class="mono">{{ s.period }}</td><td>{{ s.trigger|lower }}{% if s.eventConcept %} <span class="mono small">{{ s.eventConcept }}</span>{% endif %}</td><td>{{ s.action|lower }}</td><td>{{ s.citation }}</td><td class="mono small">{{ s.scheduleId }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No schedule.</p>{% endif %}</div>{% endif %}
+  {% if bindings is not none %}<div class="panel"><h2>Bindings</h2>{% if bindings %}<table><thead><tr><th>Node</th><th>Schedule</th><th>Set by</th><th>Since</th></tr></thead><tbody>{% for x in bindings %}<tr><td class="cn">{{ x.node }}</td><td class="mono small">{{ x.scheduleId }}</td><td>{{ x.setBy }}</td><td>{{ when(x.since) }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No binding.</p>{% endif %}</div>{% endif %}
+  <form class="panel form" method="get" action="/governance/retention"><h2>Events of a Volume</h2><label>Volume<input class="field" name="volume" required value="{{ volume }}"></label><button class="btn-pill btn-ghost" type="submit">Show</button></form>
+  {% if events is not none %}<div class="panel"><h2>Recorded events</h2>{% if events %}<table><thead><tr><th>Event</th><th>Day</th><th>By</th></tr></thead><tbody>{% for e in events %}<tr><td class="mono small">{{ e.concept }}</td><td class="mono">{{ e.occurredOn }}</td><td>{{ e.recordedBy }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No event recorded.</p>{% endif %}</div>{% endif %}
+  <form class="panel form" method="post" action="/governance/retention/events"><h2>Record an event</h2>{{ token(csrf) }}<label>Volume<input class="field" name="volume" required value="{{ volume }}"></label><label>Event concept<input class="field" name="concept" required></label><label>Day<input class="field" name="occurred_on" type="date" required></label><button class="btn-pill btn-accent" type="submit">Record</button></form>
+  <form class="panel form" method="post" action="/governance/retention/schedules"><h2>Propose a schedule</h2>{{ token(csrf) }}
+    <label>Schedule id, to revise one (empty for a new one)<input class="field" name="schedule"></label><label>Code<input class="field" name="code" required></label><label>Record class (IRI, optional)<input class="field" name="record_class"></label>
+    <label>Period (ISO 8601, such as P7Y)<input class="field" name="period" required></label>
+    <label>Counted from<select class="field" name="trigger"><option value="PUBLISHED">Publication</option><option value="SUPERSEDED">Supersession</option><option value="EVENT">A recorded event</option></select></label>
+    <label>Event concept (for an event)<input class="field" name="event_concept"></label><label>Then<select class="field" name="action"><option value="REVIEW">Review</option><option value="DESTROY">Destroy</option></select></label>
+    <label>Citation it rests on<input class="field" name="citation" required></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>
+  <form class="panel form" method="post" action="/governance/retention/bindings"><h2>Propose a binding</h2>{{ token(csrf) }}<label>Node<input class="field" name="node" required></label><label>Schedule id<input class="field" name="schedule" required></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>
+</div>
+{% endblock %}

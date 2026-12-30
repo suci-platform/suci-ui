@@ -1,0 +1,18 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Disposition item · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/governance/disposition">Disposition</a><span aria-hidden="true">›</span><b aria-current="page">Item</b></nav>
+  <h1>Disposition item</h1>{{ proposed(change) }}
+  <div class="facts"><div><small>Edition</small><a class="mono small" href="/editions/{{ i.cardId|urlencode }}">{{ i.cardId }}</a></div><div><small>State</small><span class="badge">{{ i.state|lower }}</span></div><div><small>Due</small><span class="mono">{{ i.dueOn }}</span></div>
+    <div><small>Schedule</small><span class="mono small">{{ i.scheduleId }} v{{ i.scheduleVersion }}</span></div>{% if i.decision %}<div><small>Decision</small>{{ i.decision|lower }}{% if i.keepUntil %} until {{ i.keepUntil }}{% endif %}</div>{% endif %}
+    {% for label, who in [("Decided by", i.decidedBy), ("Approved by", i.approvedBy), ("Destroyed by", i.destroyedBy)] %}{% if who %}<div><small>{{ label }}</small>{{ who }}</div>{% endif %}{% endfor %}
+    {% if i.certificateId %}<div><small>Certificate</small><a href="/governance/certificates/{{ i.certificateId|urlencode }}">Open</a></div>{% endif %}</div>
+  {% if i.state != "DESTROYED" %}<form class="panel form" method="post" action="/governance/disposition/{{ i.itemId|urlencode }}/decide"><h2>Decide</h2>{{ token(csrf) }}
+    <label>Decision<select class="field" name="decision"><option value="KEEP">Keep</option><option value="DESTROY">Destroy</option></select></label><label>Keep until (for Keep)<input class="field" type="date" name="keep_until"></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Record</button></form>
+  <form class="panel form" method="post" action="/governance/disposition/{{ i.itemId|urlencode }}/approve"><h2>Approve the destruction</h2>{{ token(csrf) }}{{ reason_field() }}<button class="btn-pill btn-ghost" type="submit">Propose approval</button></form>
+  <form class="panel form" method="post" action="/governance/disposition/{{ i.itemId|urlencode }}/destroy"><h2>Destroy</h2>{{ token(csrf) }}<label><span><input type="checkbox" name="sure" value="yes" required> Destroy this Edition's key and every copy. This cannot be undone.</span></label><button class="btn-pill btn-ghost" type="submit">Destroy</button></form>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. A hit is a place: the words are on the Edition's own page. `case_id`, `hits`, and `task` on a reviewer's page. #}
+{% from "_gov.html" import token %}
+<div class="panel"><h2>Places named</h2>{% if hits %}<table><thead><tr><th>Document</th><th>Edition</th><th>Kind</th><th>Where</th><th>Words</th><th>Review</th></tr></thead><tbody>{% for h in hits %}<tr>
+  <td class="cn">{{ h.callNumber or "—" }}</td><td>{% if h.edition is not none %}<span class="ed">@{{ h.edition }}</span>{% endif %}</td><td>{{ h.kind|lower }}</td>
+  <td class="mono small">{% if h.ordinal is not none %}tier {{ h.tier }}, #{{ h.ordinal }}{% elif h.quad %}statement {{ h.quad|join(" ") }}{% elif h.answerId %}answer {{ h.answerId }}{% elif h.auditId %}audit {{ h.auditId }}{% endif %}</td>
+  <td>{% if h.readable and h.cardId %}<a href="/editions/{{ h.cardId|urlencode }}">Read</a>{% else %}<span class="muted">not in your scope</span>{% endif %}</td>
+  <td><span class="badge">{{ h.review|lower }}</span>{% if h.review == "PENDING" and (h.readable or task) %}<form method="post" action="/governance/privacy/cases/{{ case_id|urlencode }}/hits/{{ h.hitId|urlencode }}/review">{{ token(csrf) }}{% if task %}<input type="hidden" name="task" value="{{ task }}">{% endif %}
+    <button class="btn-pill btn-ghost btn-sm" name="review" value="INCLUDED" type="submit">Include</button> <button class="btn-pill btn-ghost btn-sm" name="review" value="EXCLUDED" type="submit">Exclude</button></form>{% endif %}</td>
+</tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No place to show.</p>{% endif %}</div>

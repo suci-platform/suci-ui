@@ -12,15 +12,30 @@ from app.core.themes import DEFAULT_THEME, THEMES
 VERSION = "0.1.0.dev0"
 
 
+def _elevations(backend, ident) -> list[dict]:
+    """The break-glass grants and wall crossings this person reads under now, with their ends, for the banner. The server decides which are
+    live; a server without these doors, or a refusal, means no banner."""
+    from app.core.backend import BackendError
+    found = []
+    for door, parts in (("break-glass", ("break-glass", "mine")), ("crossing", ("walls", "crossings", "mine"))):
+        try:
+            items = (backend.gov(ident, "GET", parts) or {}).get("items", [])
+        except BackendError:
+            continue
+        found += [{"kind": door, "node": x.get("node"), "ends": x.get("ends") or x.get("expiresAt") or ""} for x in items]
+    return found
+
+
 def build(request, ident, backend, **page) -> dict:
     """The context for one page. Signed out: the public chrome only. Signed in: the server's shell for this person."""
     model = {"request": request, "user": ident, "themes": THEMES, "default_theme": DEFAULT_THEME, "version": VERSION,
-             "as_of": dt.date.today().isoformat(), "menus": [], "tiles": [], "cluster": backend.cluster_view(), "notice": None}
+             "as_of": dt.date.today().isoformat(), "menus": [], "tiles": [], "elevations": [], "cluster": backend.cluster_view(), "notice": None}
     if ident is not None:
         from app.core.backend import BackendError
         try:
             shell = backend.shell(ident)
             model["menus"], model["tiles"] = shell.get("menus", []), shell.get("tiles", [])
+            model["elevations"] = _elevations(backend, ident)
         except BackendError as e:
             model["notice"] = f"Sūci Server did not answer ({e.status}); menus will be back when it does."
         model["cluster"] = backend.cluster_view()

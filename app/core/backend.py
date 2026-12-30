@@ -429,6 +429,12 @@ class BackendClient:
     def set_volume_owner(self, ident, volume_id: str, body: dict) -> dict:
         return self._send("PUT", f"/volumes/{quote(volume_id, safe='')}/owner", ident, json=body)
 
+    # -------------------------------------------------------------------------- governance: walls, break-glass, records, privacy (S17)
+    def gov(self, ident, method: str, parts: tuple, body: dict | None = None, params: dict | None = None):
+        """One call to a governance door. `parts` are the path's segments, each quoted, so an id can never name another address."""
+        kw = {**({"json": body} if body is not None else {}), **({"params": params} if params else {})}
+        return self._send(method, "/" + "/".join(quote(str(p), safe="") for p in parts), ident, **kw)
+
     def cluster_status(self) -> dict:
         """For Admin > Cluster: the map as this console sees it, and each server's readiness now (asked directly, not balanced)."""
         try:

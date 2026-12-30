@@ -1,0 +1,14 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Break-glass review · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/governance/break-glass">Break-glass</a><span aria-hidden="true">›</span><b aria-current="page">Review</b></nav>
+  <h1>Review a break-glass grant</h1>
+  <p><a href="/governance/break-glass/{{ grant_id|urlencode }}/reason">Read the reason</a></p>
+  <div class="panel"><h2>Read under it</h2>{% if reads %}<ul class="plain">{% for n in reads %}<li class="cn">{{ n }}</li>{% endfor %}</ul>{% else %}<p class="empty">Nothing was read under it.</p>{% endif %}</div>
+  <form class="panel form" method="post" action="/governance/break-glass/{{ grant_id|urlencode }}/review"><h2>Outcome</h2>{{ token(csrf) }}
+    <label>Outcome<select class="field" name="outcome"><option value="JUSTIFIED">Justified</option><option value="NOT_JUSTIFIED">Not justified</option></select></label>{{ reason_field("One sentence of note", "note") }}<button class="btn-pill btn-accent" type="submit">Record</button></form>
+</div>
+{% endblock %}

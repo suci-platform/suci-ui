@@ -5,6 +5,7 @@
 <div class="page">
   <nav class="crumbs"><a href="/admin/approvals">Approvals</a><span aria-hidden="true">›</span><b aria-current="page">{{ c.summary }}</b></nav>
   <h1>{{ icon("shield") }} {{ c.summary }}</h1>
+  {% if c.kind in ("breakglass.open", "wall.cross") %}<p><a href="{{ '/governance/break-glass/' if c.kind == 'breakglass.open' else '/governance/walls/crossings/' }}{{ c.changeId|urlencode }}/reason">Read the sealed reason</a></p>{% endif %}
   {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
   <div class="facts">
     <div><small>Kind</small><span class="badge">{{ c.kind }}</span></div>

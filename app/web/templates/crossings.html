@@ -1,0 +1,19 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Crossings · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/governance/walls">Walls</a><span aria-hidden="true">›</span><b aria-current="page">Crossings</b></nav>
+  <h1>Wall crossings</h1>{{ proposed(change) }}
+  <div class="panel"><h2>Mine, in force now</h2>{% if mine %}<table><thead><tr><th>Wall</th><th>Until</th><th></th></tr></thead><tbody>{% for x in mine %}<tr><td class="mono small">{{ x.wallId }}</td><td>{{ when(x.ends) }}</td><td>
+    <form method="post" action="/governance/walls/crossings/{{ x.crossingId|urlencode }}/end">{{ token(csrf) }}<button class="btn-pill btn-ghost btn-sm" type="submit">End now</button></form></td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">You have no crossing in force.</p>{% endif %}</div>
+  {% if unreviewed is not none %}<div class="panel"><h2>Unreviewed</h2>{% if unreviewed %}<table><thead><tr><th>Person</th><th>Wall</th><th>From</th><th>Until</th><th>Review</th></tr></thead><tbody>{% for x in unreviewed %}<tr><td>{{ x.person }}</td><td class="mono small">{{ x.wallId }}</td><td>{{ when(x.validFrom) }}</td><td>{{ when(x.ends) }}</td><td>
+    <a href="/governance/walls/crossings/{{ x.crossingId|urlencode }}/reason">Read the reason</a>
+    <form class="form form-row" method="post" action="/governance/walls/crossings/{{ x.crossingId|urlencode }}/review">{{ token(csrf) }}<label>Outcome<select class="field" name="outcome"><option value="JUSTIFIED">Justified</option><option value="NOT_JUSTIFIED">Not justified</option></select></label>{{ reason_field("One sentence of note", "note") }}<button class="btn-pill btn-accent btn-sm" type="submit">Record</button></form>
+    <form method="post" action="/governance/walls/crossings/{{ x.crossingId|urlencode }}/end">{{ token(csrf) }}<button class="btn-pill btn-ghost btn-sm" type="submit">End now</button></form></td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Nothing waits for review.</p>{% endif %}</div>{% endif %}
+  <form class="panel form" method="post" action="/governance/walls/crossings"><h2>Propose a crossing</h2>{{ token(csrf) }}
+    <label>Wall id<input class="field" name="wall" required value="{{ wall }}"></label><label>Person<input class="field" name="person" required></label>
+    <label>Length<input class="field" name="length" type="number" min="1" required></label><label>Unit<select class="field" name="unit"><option value="days">Days</option><option value="hours">Hours</option></select></label>{{ reason_field() }}<button class="btn-pill btn-accent" type="submit">Propose</button></form>
+</div>
+{% endblock %}

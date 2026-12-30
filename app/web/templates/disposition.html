@@ -1,0 +1,11 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_gov.html" import proposed, token, reason_field, when %}
+{% block title %}Disposition · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("check") }} Disposition</h1>
+  <nav style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><a class="btn-pill btn-sm {{ 'btn-accent' if not state else 'btn-ghost' }}" href="/governance/disposition">All</a>{% for s in states %}<a class="btn-pill btn-sm {{ 'btn-accent' if state == s else 'btn-ghost' }}" href="/governance/disposition?state={{ s }}">{{ s|title }}</a>{% endfor %}</nav>
+  <div class="panel">{% if items %}<table><thead><tr><th>Edition card</th><th>Due</th><th>State</th><th></th></tr></thead><tbody>{% for i in items %}<tr><td class="mono small">{{ i.cardId }}</td><td class="mono">{{ i.dueOn }}</td><td><span class="badge">{{ i.state|lower }}</span></td><td><a class="btn-pill btn-ghost btn-sm" href="/governance/disposition/{{ i.itemId|urlencode }}">Open</a></td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No item.</p>{% endif %}</div>
+</div>
+{% endblock %}
