@@ -5,14 +5,14 @@
 def test_planned_pages_are_marked_in_the_menu_and_on_home(signed_in):
     s = signed_in("priya")
     home = s.get("/home").text
-    assert 'class="dd-item planned"' in home and "Sprint 14" in home
+    assert 'class="dd-item planned"' in home and "Sprint 19" in home
     assert 'class="tile planned"' in home
     assert 'class="dd-item" role="menuitem" href="/stacks"' in home          # not marked planned by the server: drawn as built
 
 
 def test_a_planned_page_says_what_and_when_instead_of_failing(signed_in):
-    r = signed_in("priya").get("/time-machine")
-    assert r.status_code == 200 and "coming in Sprint 14" in r.text and "Time Machine" in r.text and "As of any date" in r.text
+    r = signed_in("priya").get("/receipts")
+    assert r.status_code == 200 and "coming in Sprint 19" in r.text and "Answer Receipts" in r.text and "Verify and replay" in r.text
     assert "coming in Sprint" not in signed_in("root").get("/search").text and "coming in Sprint" not in signed_in("root").get("/admin/access").text   # both are built now
 
 

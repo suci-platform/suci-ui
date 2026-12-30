@@ -55,6 +55,11 @@
     });
   }
   function shortName(iri) { var m = /[#/:]([^#/:]+)\/?$/.exec(iri); return m ? m[1] : iri; }
+  // the Shelf and the Time Machine's pair go with every question the page asks
+  function scoped(params) {
+    params.shelf = cfg.shelf; params.validAt = cfg.validAt; params.knownAt = cfg.knownAt;
+    return params;
+  }
   function sizeOf(degree) { return 4 + Math.min(14, Math.log2(1 + degree) * 2.2); }
 
   function addNode(n, near) {
@@ -167,7 +172,7 @@
       if (href) { var an = document.createElement('a'); an.href = href; an.textContent = v; dd.appendChild(an); } else { dd.textContent = v; }
       dl.appendChild(dt); dl.appendChild(dd);
     }
-    row('IRI', a.iri, cfg.node + '?iri=' + encodeURIComponent(a.iri));
+    row('IRI', a.iri, url(cfg.node, scoped({ iri: a.iri })));
     row('Types', a.types.length ? a.types.join(', ') : 'none');
     row('Edges you can see', String(a.degree));
     side.appendChild(dl);
@@ -178,7 +183,7 @@
   function openGroup(k) {
     var g = graph.getNodeAttributes(k);
     say('Opening ' + g.label + '…');
-    fetchJson(url(cfg.expand, { iri: g.parent, group: g.groupId, cursor: g.cursor, limit: 200 })).then(function (page) {
+    fetchJson(url(cfg.expand, scoped({ iri: g.parent, group: g.groupId, cursor: g.cursor, limit: 200 }))).then(function (page) {
       (page.nodes || []).forEach(function (n) { addNode(n, g.parent); });
       (page.edges || []).forEach(addEdge);
       var left = g.count - (page.nodes || []).length;
@@ -203,7 +208,7 @@
   }
   function load(iri, hops, near) {
     say('Loading…');
-    fetchJson(url(cfg.feed, { iri: iri, hops: hops, limit: cfg.limit })).then(function (data) {
+    fetchJson(url(cfg.feed, scoped({ iri: iri, hops: hops, limit: cfg.limit }))).then(function (data) {
       merge(data, near);
       say('Showing ' + (graph.order) + ' nodes' + (data.truncated ? '. The picture was cut short; raise the limit, or start from a node nearer the one you want.' : '.'));
     }).catch(function (e) { say(e.message, true); });
@@ -211,7 +216,9 @@
 
   readColours();
   draw();
-  load(cfg.iri, cfg.hops, null);
+  if (cfg.iri) { load(cfg.iri, cfg.hops, null); }
+  // the Librarian's "Show in graph": a fresh picture from that node
+  window.suciExplore = function (iri) { layout.stop(); graph.clear(); side.textContent = ''; load(iri, 1, null); };
   // a theme change moves the variables; read them again
   new MutationObserver(recolour).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
 })();

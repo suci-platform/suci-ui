@@ -1,0 +1,19 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% from "_scrubber.html" import scrubber %}
+{% block title %}Time Machine · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("time") }} Time Machine</h1>
+  <p class="lead">Choose what was in force and what Sūci knew. A time shows what you could have read then, with your access today. Neither may be later than now.</p>
+  <form class="panel toolbar scrub-form" method="get" action="/time-machine">{{ scrubber(asof) }}<button class="btn-pill btn-accent" type="submit">Set</button></form>
+  {% set q = "?" ~ asof.query[1:] if asof.on else "" %}
+  <div class="tiles">
+    {% for href, ic, title, text in [("/stacks", "library", "Stacks", "Editions as they were."), ("/search", "search", "Search", "Passages as of then."),
+        ("/graph", "graph", "Graph", "Query the graph as of then."), ("/graph/explore", "graph", "Explore", "Walk the graph as of then."),
+        ("/shelves", "shelf", "Shelves", "Members as of then."), ("/rooms", "room", "Reading Rooms", "Ask as of then.")] %}
+    <a class="tile" href="{{ href }}{{ q }}">{{ icon(ic) }}<b>{{ title }}</b><span>{{ text }}</span></a>{% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/suci_scrubber.js"></script>{% endblock %}

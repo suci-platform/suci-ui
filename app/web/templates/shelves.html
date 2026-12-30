@@ -15,7 +15,7 @@
   <div class="panel"><h2>Yours to see</h2>
     {% if shelves %}<table><thead><tr><th>Name</th><th>Kind</th><th>Home</th><th>Owner</th><th>Expires</th></tr></thead>
       <tbody>{% for s in shelves %}<tr>
-        <td><a href="/shelves/{{ s.id|urlencode }}"><b>{{ s.name }}</b></a><div class="small muted">{{ s.description or "" }}</div></td>
+        <td><a href="/shelves/{{ s.id|urlencode }}{% if asof_q %}?{{ asof_q[1:] }}{% endif %}"><b>{{ s.name }}</b></a><div class="small muted">{{ s.description or "" }}</div></td>
         <td><span class="badge">{{ "Study Table" if s.kind == "STUDY_TABLE" else (s.mode|title) }}</span></td>
         <td class="cn small">{{ s.home or "" }}</td><td class="small">{{ s.owner }}</td>
         <td class="mono small">{{ (s.expiresAt or "")[:10] }}</td>

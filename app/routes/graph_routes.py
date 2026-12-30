@@ -14,6 +14,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.core.backend import BackendError
+from app.routes import asof
 from app.routes.admin_routes import _gate, _refused, crumbs
 from app.routes.common import ident, page
 
@@ -45,15 +46,18 @@ def _form(request: Request, who, under: str | None, status_code: int = 200, **kw
     except BackendError as e:
         return _refused(request, who, e, "Graph")
     form = {"query": "", "under": under or "", "graphs": "editions", "limit": "1000", "validAt": "", "knownAt": "", "shelf": "", **kw.pop("form", {})}
-    return page(request, "graph.html", who, status_code=status_code, form=form, examples=EXAMPLES, children=browse.get("children", []),
+    when = asof.pair(form["validAt"], form["knownAt"])
+    scope = when.query + ("&" + urlencode({"shelf": form["shelf"]}) if form["shelf"] else "")
+    return page(request, "graph.html", who, status_code=status_code, asof=when, scope_q=scope, form=form, examples=EXAMPLES, children=browse.get("children", []),
                 more=browse.get("next"), crumbs=crumbs(under), csrf=request.app.state.auth.csrf(who), max_query=MAX_QUERY, **kw)
 
 
 @router.get("", response_class=HTMLResponse)
-def graph(request: Request, under: str | None = None, q: str | None = None, shelf: str = ""):
-    back = urlencode({k: v for k, v in (("under", under), ("shelf", shelf)) if v})
+def graph(request: Request, under: str | None = None, q: str | None = None, shelf: str = "", validAt: str = "", knownAt: str = ""):
+    when = asof.pair(validAt, knownAt)
+    back = urlencode({k: v for k, v in (("under", under), ("shelf", shelf)) if v} | when.params)
     who, go = _gate(request, "/graph" + ("?" + back if back else ""))
-    return go or _form(request, who, under or None, form={"query": q or "", "shelf": shelf})
+    return go or _form(request, who, under or None, form={"query": q or "", "shelf": shelf, "validAt": when.valid_at, "knownAt": when.known_at})
 
 
 @router.post("", response_class=HTMLResponse)
@@ -62,7 +66,7 @@ def run(request: Request, query: str = Form(""), under: str = Form(""), graphs: 
     who, go = _gate(request, "/graph")
     if go:
         return go
-    form = {"query": query, "under": under.strip(), "graphs": graphs, "limit": limit, "validAt": validAt.strip(), "knownAt": knownAt.strip(), "shelf": shelf.strip()}
+    form = {"query": query, "under": under.strip(), "graphs": graphs, "limit": limit, "validAt": asof.utc(validAt), "knownAt": asof.utc(knownAt), "shelf": shelf.strip()}
     if not request.app.state.auth.csrf_ok(who, csrf):
         return _form(request, who, form["under"] or None, 403, form=form, notice="This form has expired. Please try again.")
     if not query.strip():
@@ -85,16 +89,18 @@ def run(request: Request, query: str = Form(""), under: str = Form(""), graphs: 
 
 
 @router.get("/node", response_class=HTMLResponse)
-def node(request: Request, iri: str = "", cursor: str | None = None):
-    path = "/graph/node?" + urlencode({"iri": iri})
+def node(request: Request, iri: str = "", cursor: str | None = None, shelf: str = "", validAt: str = "", knownAt: str = ""):
+    when = asof.pair(validAt, knownAt)
+    extra = ({"shelf": shelf} if shelf else {}) | when.params
+    path = "/graph/node?" + urlencode({"iri": iri} | extra)
     who, go = _gate(request, path)
     if go:
         return go
     try:
-        n = request.app.state.backend.graph_node(who, iri, cursor)
+        n = request.app.state.backend.graph_node(who, iri, cursor, extra=extra)
     except BackendError as e:
         return _refused(request, who, e, "Node")
-    return page(request, "graph_node.html", who, iri=iri, n=n.get("node") or {}, edges=n.get("edges", []), more=n.get("next"),
+    return page(request, "graph_node.html", who, asof=when, shelf=shelf, scope_q="&" + urlencode(extra) if extra else "", iri=iri, n=n.get("node") or {}, edges=n.get("edges", []), more=n.get("next"),
                 truncated=n.get("truncated"), first=not cursor)
 
 
@@ -129,18 +135,21 @@ def _feed(request: Request, call, allowed: tuple[str, ...]):
 
 
 @router.get("/explore", response_class=HTMLResponse)
-def explore(request: Request, iri: str = "", hops: str = "1", limit: str = "500"):
-    who, go = _gate(request, "/graph/explore" + ("?" + urlencode({"iri": iri, "hops": hops, "limit": limit}) if iri else ""))
+def explore(request: Request, iri: str = "", hops: str = "1", limit: str = "500", shelf: str = "", validAt: str = "", knownAt: str = ""):
+    when = asof.pair(validAt, knownAt)
+    scope = ({"shelf": shelf} if shelf else {}) | when.params
+    path = "/graph/explore" + ("?" + urlencode(({"iri": iri, "hops": hops, "limit": limit} if iri else {}) | scope) if iri or scope else "")
+    who, go = _gate(request, path)
     if go:
         return go
-    return page(request, "explorer.html", who, form={"iri": iri.strip(), "hops": hops if hops in EXPLORE_HOPS else "1", "limit": limit})
+    return page(request, "explorer.html", who, asof=when, shelf=shelf, scope_q="&" + urlencode(scope) if scope else "", form={"iri": iri.strip(), "hops": hops if hops in EXPLORE_HOPS else "1", "limit": limit})
 
 
 @router.get("/explore/data")
 def explore_data(request: Request):
-    return _feed(request, request.app.state.backend.graph_neighbourhood, ("iri", "hops", "limit", "under"))
+    return _feed(request, request.app.state.backend.graph_neighbourhood, ("iri", "hops", "limit", "under", "shelf", "validAt", "knownAt"))
 
 
 @router.get("/explore/expand")
 def explore_expand(request: Request):
-    return _feed(request, request.app.state.backend.graph_expand, ("iri", "group", "cursor", "limit", "under"))
+    return _feed(request, request.app.state.backend.graph_expand, ("iri", "group", "cursor", "limit", "under", "shelf", "validAt", "knownAt"))

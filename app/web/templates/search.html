@@ -1,5 +1,6 @@
 {# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
 {% extends "base.html" %}
+{% from "_scrubber.html" import scrubber %}
 {% block title %}Search · Sūci{% endblock %}
 {% block content %}
 <div class="page">
@@ -13,8 +14,7 @@
       <label>Words to find<input class="field" name="query" maxlength="{{ max_query }}" value="{{ form.query }}" required style="width:100%" autofocus></label>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
         <label>Under (Call Number, optional)<input class="field mono" name="under" value="{{ form.under }}" placeholder="ou=Risk,o=Bank"></label>
-        <label>As of (optional)<input class="field mono" name="validAt" value="{{ form.validAt }}" placeholder="2027-03-01T00:00:00Z"></label>
-        <label>As known at (optional)<input class="field mono" name="knownAt" value="{{ form.knownAt }}" placeholder="2027-03-01T00:00:00Z"></label>
+        {{ scrubber(asof, submit=false) }}
       </div>
       <p class="muted small">A time shows what you could have found then, with your access today.</p>
       <p><button class="btn-pill btn-accent" type="submit">Search</button></p>
@@ -28,7 +28,8 @@
     {% for g in found %}
     <div class="panel"><h2>{{ g.title or g.edition }}</h2>
       <p class="small" style="margin:0 16px 8px"><span class="ed">{{ g.edition }}</span>
-        {% if g.volume %} · <a href="/stacks?{{ {'under': g.volume}|urlencode }}">{{ g.volumeName or g.volume }}</a>{% endif %}</p>
+        {% if g.volume %} · <a href="/stacks?{{ {'under': g.volume}|urlencode }}{{ asof.query }}">{{ g.volumeName or g.volume }}</a>{% endif %}
+        {% if g.cardId %} · <a href="/editions/{{ g.cardId|urlencode }}{% if asof.on %}?{{ asof.query[1:] }}{% endif %}">Open</a>{% endif %}</p>
       {% for p in g.passages %}
       <div style="margin:0 16px 12px">
         {% if p.heading %}<div><b>{{ p.heading }}</b></div>{% endif %}
@@ -46,3 +47,4 @@
   {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/js/suci_scrubber.js"></script>{% endblock %}

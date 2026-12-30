@@ -1,0 +1,16 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. An Edition as plain text: never rendered as HTML or Markdown. #}
+{% extends "base.html" %}
+{% block title %}{{ edition }} · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("library") }} Edition</h1>
+  <p><span class="ed">{{ edition }}</span> <a class="btn-pill btn-ghost btn-sm" href="{{ download }}">{{ icon("dock") }} Download</a></p>
+  {% if pieces %}
+    {% if quote and not pieces[1] %}<p class="notice" role="status">The cited words were not found in this text: {{ quote }}</p>{% endif %}
+    <div class="panel"><pre class="edition-text">{{ pieces[0] }}{% if pieces[1] %}<mark id="cited">{{ pieces[1] }}</mark>{% endif %}{{ pieces[2] }}</pre></div>
+  {% else %}
+    <div class="panel"><p class="empty">This Edition is not plain text: download it to read it.{% if quote %} The cited words: {{ quote }}{% endif %}</p></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if pieces and pieces[1] %}<script src="/static/js/suci_cited.js"></script>{% endif %}{% endblock %}

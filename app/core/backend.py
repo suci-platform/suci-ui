@@ -28,6 +28,10 @@ class BackendClient:
 
     # ------------------------------------------------------------------------------------------------------------------------- calls
     def _send(self, method: str, path: str, ident, headers_extra: dict | None = None, **kw):
+        r = self._response(method, path, ident, headers_extra, **kw)
+        return r.json() if r.content else None
+
+    def _response(self, method: str, path: str, ident, headers_extra: dict | None = None, **kw):
         try:
             r = self.cluster.request(method, API + path, headers={**ident.headers(), **(headers_extra or {})}, **kw)
         except NoServerAvailable as e:
@@ -39,7 +43,7 @@ class BackendClient:
             except ValueError:
                 body = {}
             raise BackendError(r.status_code, body.get("code"), body.get("detail") or r.reason_phrase, body if isinstance(body, dict) else None)
-        return r.json() if r.content else None
+        return r
 
     def _get(self, path: str, ident, **kw):
         return self._send("GET", path, ident, **kw)
@@ -124,8 +128,35 @@ class BackendClient:
         return self._send("POST", "/acquisitions", ident, params=params, content=content,
                           headers_extra={"Content-Type": content_type or "application/octet-stream"})
 
-    def editions(self, ident, volume: str) -> list:
-        return self._get("/editions", ident, params={"volume": volume}) or []
+    def editions(self, ident, volume: str, as_of: dict | None = None) -> list:
+        """as_of is the Time Machine's pair, {validAt?, knownAt?}: the server then answers with what this person could have read then."""
+        return self._get("/editions", ident, params={"volume": volume, **(as_of or {})}) or []
+
+    def edition_content(self, ident, card_id: str, as_of: dict | None = None):
+        """The Edition door: the server checks the reader again and answers the bytes (the httpx response, for its headers)."""
+        return self._response("GET", f"/editions/{quote(card_id, safe='')}/content", ident, params=as_of or None, timeout=30.0)
+
+    def ticks(self, ident, volume: str) -> dict:
+        """{volume, marks:[{at, version}], truncated}: for one Volume only."""
+        return self._get(f"/stacks/{quote(volume, safe='')}/ticks", ident)
+
+    # -------------------------------------------------------------------------------------------------- reading rooms and the Librarian
+    def reading_rooms(self, ident, cursor: str | None = None) -> dict:
+        return self._get("/reading-rooms", ident, params={"cursor": cursor} if cursor else None)
+
+    def librarian_there(self, ident, shelf_id: str) -> bool:
+        """False when the server has no Librarian (404 or 501 on the ask address): the panel is then not drawn. Asked with GET, which
+        asks no question: a server that has the address answers that the method is not allowed."""
+        try:
+            self._response("GET", f"/reading-rooms/{quote(shelf_id, safe='')}/ask", ident)
+        except BackendError as e:
+            return e.status not in (404, 501)
+        return True
+
+    def ask(self, ident, shelf_id: str, body: dict) -> dict:
+        """One question (the whole answer at once). The server's askKey makes a retry free. An answer may take its 30 s."""
+        return self._send("POST", f"/reading-rooms/{quote(shelf_id, safe='')}/ask", ident, json=body,
+                          headers_extra={"Accept": "application/json"}, timeout=40.0)
 
     # -------------------------------------------------------------------------------------------------------------------- ontologies
     def ontologies(self, ident) -> dict:
@@ -171,8 +202,9 @@ class BackendClient:
         """W3C SPARQL JSON results plus truncated, truncatedBy, validAt, knownAt, queryId. Errors are the server's one sentence."""
         return self._send("POST", "/graph/query", ident, json=body)
 
-    def graph_node(self, ident, iri: str, cursor: str | None = None, direction: str = "both") -> dict:
-        params = {k: v for k, v in (("iri", iri), ("dir", direction), ("cursor", cursor)) if v}
+    def graph_node(self, ident, iri: str, cursor: str | None = None, direction: str = "both", extra: dict | None = None) -> dict:
+        """extra: shelf, validAt, knownAt."""
+        params = {k: v for k, v in (("iri", iri), ("dir", direction), ("cursor", cursor)) if v} | (extra or {})
         return self._get("/graph/node", ident, params=params)
 
     def graph_kgs(self, ident) -> dict:

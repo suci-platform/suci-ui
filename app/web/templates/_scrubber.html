@@ -1,0 +1,11 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. The Time Machine's scrubber, inside a form: two instants (UTC), a slider that sets both and sends on release, and, for one Volume, the server's marks. #}
+{% macro scrubber(when, submit=true, marks=None, href="", truncated=false) %}
+<div class="scrubber" data-scrubber{% if submit %} data-submit{% endif %}{% if marks %} data-from="{{ marks[0].at }}"{% endif %}>
+  <label>Valid at (UTC: what was in force)<input class="field" type="datetime-local" step="1" name="validAt" value="{{ when.local_valid }}"></label>
+  <label>Known at (UTC: what Sūci knew)<input class="field" type="datetime-local" step="1" name="knownAt" value="{{ when.local_known }}"></label>
+  <label class="scrub-line" hidden>Scrub<input type="range" class="scrub-range" min="0" max="1000" value="1000"></label>
+  {% if marks %}<p class="scrub-marks">Editions:
+    {% for m in marks %}<a class="chip" href="{{ href }}&amp;validAt={{ m.at|urlencode }}&amp;knownAt={{ m.at|urlencode }}">@{{ m.version }} · {{ m.at[:10] }}</a> {% endfor %}
+    {% if truncated %}<span class="muted small">Only the latest marks are shown.</span>{% endif %}</p>{% endif %}
+</div>
+{% endmacro %}

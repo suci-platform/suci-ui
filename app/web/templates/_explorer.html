@@ -1,0 +1,14 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. The explorer's frame: the script fills it from the console's own feed. Needs iri, hops, limit, shelf and asof. #}
+<p class="muted small explorer-status" id="explorer-status" role="status" aria-live="polite">{{ "Loading…" if iri else "Choose a member to see its graph." }}</p>
+<div class="explorer-wrap">
+  <div id="explorer" class="explorer-canvas" role="img" aria-label="Graph of the node and its neighbours; the same nodes are listed below"
+       data-iri="{{ iri }}" data-hops="{{ hops }}" data-limit="{{ limit }}" data-shelf="{{ shelf }}" data-valid-at="{{ asof.valid_at }}" data-known-at="{{ asof.known_at }}"
+       data-feed="/graph/explore/data" data-expand="/graph/explore/expand" data-node="/graph/node" data-worker="/static/js/suci_explorer_layout.worker.js"></div>
+  <aside class="explorer-side" id="explorer-side" aria-live="polite"><p class="muted small">Click a node to see it here.</p></aside>
+</div>
+<div class="explorer-bar">
+  <button class="btn-pill btn-ghost btn-sm" type="button" id="explorer-layout">Pause layout</button>
+  <button class="btn-pill btn-ghost btn-sm" type="button" id="explorer-fit">Fit to view</button>
+  <span class="muted small" id="explorer-count"></span>
+</div>
+<details class="explorer-list"><summary>The nodes as a list</summary><table><thead><tr><th>Label</th><th>IRI</th><th>Types</th><th>Edges</th></tr></thead><tbody id="explorer-rows"></tbody></table></details>

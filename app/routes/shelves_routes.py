@@ -13,6 +13,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.core.backend import BackendError
+from app.routes import asof
 from app.routes.admin_routes import _gate, _refused
 from app.routes.common import not_found, page
 
@@ -39,14 +40,6 @@ def _done(shelf_id: str, done: str, **query) -> RedirectResponse:
     return RedirectResponse(_path(shelf_id, done=done, **query), status_code=303)
 
 
-def _utc(value: str) -> str:
-    """A datetime-local field, read as UTC, in the server's ISO-8601 form."""
-    value = value.strip()
-    if not value or value.endswith("Z"):
-        return value
-    return value + (":00Z" if len(value) == 16 else "Z")
-
-
 # ------------------------------------------------------------------------------------------------------------------------------ the list
 @router.get("", response_class=HTMLResponse)
 def shelves(request: Request, kind: str = "", under: str = "", cursor: str = ""):
@@ -60,7 +53,8 @@ def shelves(request: Request, kind: str = "", under: str = "", cursor: str = "")
     except BackendError as e:
         return not_found(request, who) if e.status in (403, 404) else _refused(request, who, e, "Shelves")
     more = "/shelves?" + urlencode({k: v for k, v in (("kind", kind), ("under", under), ("cursor", data.get("cursor"))) if v}) if data.get("cursor") else None
-    return page(request, "shelves.html", who, shelves=data.get("shelves", []), kind=kind, kinds=KINDS, under=under, more=more,
+    return page(request, "shelves.html", who, asof_q=asof.pair(request.query_params.get("validAt"), request.query_params.get("knownAt")).query,
+                shelves=data.get("shelves", []), kind=kind, kinds=KINDS, under=under, more=more,
                 notice=DONE.get(request.query_params.get("done", "")))
 
 
@@ -169,21 +163,21 @@ def _shelf(request: Request, who, shelf_id: str, tab: str = "members", cursor: s
     if s["kind"] == "STUDY_TABLE":
         tabs.pop("rule", None)
     tab = tab if tab in tabs else "members"
-    members, more = [], None
+    members, more, when = [], None, asof.pair(valid_at, known_at)
     if tab == "members":
         try:
-            data = backend.shelf_members(who, shelf_id, cursor or None, _utc(valid_at) or None, _utc(known_at) or None)
+            data = backend.shelf_members(who, shelf_id, cursor or None, when.valid_at or None, when.known_at or None)
             members = data.get("members", [])
             if data.get("cursor"):
-                more = _path(shelf_id, cursor=data["cursor"], validAt=valid_at, knownAt=known_at)
+                more = _path(shelf_id, cursor=data["cursor"], **when.params)
         except BackendError as e:
             if e.status in (403, 404):
                 return not_found(request, who)
             notice, status_code = e.detail, _status(e)
     kw.setdefault("rule_text", s.get("rule") or "")
     kw.setdefault("rule_mode", s.get("mode"))
-    return page(request, "shelf.html", who, status_code=status_code, s=s, tab=tab, tabs=tabs, members=members, more=more, validAt=valid_at,
-                knownAt=known_at, base=_path(shelf_id), modes=MODES, example=EXAMPLE_RULE, csrf=request.app.state.auth.csrf(who),
+    return page(request, "shelf.html", who, status_code=status_code, s=s, tab=tab, tabs=tabs, members=members, more=more, asof=when,
+                base=_path(shelf_id), modes=MODES, example=EXAMPLE_RULE, csrf=request.app.state.auth.csrf(who),
                 mine=s.get("owner") == who.user, notice=notice or DONE.get(request.query_params.get("done", "")), **kw)
 
 
@@ -247,7 +241,7 @@ def rule_form(request: Request, shelf_id: str, action: str = Form("save"), mode:
 def settings(request: Request, shelf_id: str, name: str = Form(""), description: str = Form(""), expiresAt: str = Form(""),
              etag: str = Form(""), csrf: str = Form("")):
     def act(backend, who):
-        body = {"name": name.strip(), "description": description.strip(), **({"expiresAt": _utc(expiresAt)} if expiresAt.strip() else {})}
+        body = {"name": name.strip(), "description": description.strip(), **({"expiresAt": asof.utc(expiresAt)} if expiresAt.strip() else {})}
         backend.shelf_patch(who, shelf_id, body, etag)
         return _done(shelf_id, "saved", tab="sharing")
     return _post(request, shelf_id, "sharing", csrf, act)

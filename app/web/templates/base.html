@@ -16,7 +16,7 @@
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">Skip to content</a>
   {% block nav %}{% if user %}{% include "_topbar.html" %}{% else %}{% include "_nav_public.html" %}{% endif %}{% endblock %}
-  <main id="main">{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}{% block content %}{% endblock %}</main>
+  <main id="main">{% if asof is defined and asof and asof.on %}<p class="asof-banner" role="status">{{ icon("time") }} As of <b class="mono">{{ asof.valid_at or "now" }}</b>{% if asof.known_at %}, as known at <b class="mono">{{ asof.known_at }}</b>{% endif %} (UTC). {% set u = request.url.remove_query_params(["validAt", "knownAt"]) %}{% if request.method == "GET" %}<a href="{{ u.path }}{% if u.query %}?{{ u.query }}{% endif %}">Back to now</a>{% endif %}</p>{% endif %}{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}{% block content %}{% endblock %}</main>
   {% include "_footer.html" %}
   <dialog class="keys-dialog" id="keysDialog" aria-labelledby="keysTitle">
     <h2 id="keysTitle">Keys</h2>

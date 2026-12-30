@@ -1,17 +1,20 @@
 {# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
 {% extends "base.html" %}
 {% block title %}{{ node.name if node else "Stacks" }} · Stacks · Sūci{% endblock %}
+{% from "_scrubber.html" import scrubber %}
 {% macro rights(y) %}{% for k, label in [("read", "read"), ("write", "add"), ("curate", "curate"), ("manage", "manage")] %}{% if y[k] %}<span class="chip">{{ label }}</span>{% endif %}{% endfor %}{% endmacro %}
 {% block content %}
 <div class="page">
-  {% with base="/stacks", key="under" %}{% include "_crumbs.html" %}{% endwith %}
+  {% with base="/stacks", key="under", extra=asof.query %}{% include "_crumbs.html" %}{% endwith %}
   <h1>{{ icon("library") }} {{ node.name if node else "Stacks" }}</h1>
   {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  {% if node %}<form class="panel toolbar scrub-form" method="get" action="/stacks"><input type="hidden" name="under" value="{{ under }}">{{ scrubber(asof, marks=marks, href="/stacks?" ~ ({'under': under}|urlencode), truncated=more_marks) }}<button class="btn-pill btn-ghost" type="submit">Show</button></form>
+  {% if asof.on %}<p class="muted small">The Directory is shown as it is now; Editions are as of that time.</p>{% endif %}{% endif %}
   {% if node %}<div class="facts">
     <div><small>Call Number</small><span class="cn">{{ node.callNumber }}</span></div>
     <div><small>Type</small><span class="badge b-{{ node.type|lower }}">{{ node.type|title }}</span></div>
     {% if node.type != "VOLUME" %}<div><small>Directly under it</small><b>{{ node.children }}</b></div>{% endif %}
-    {% if node.editions %}<div><small>Editions</small><b>{{ node.editions.count }}</b>{% if node.editions.latestVersion %} <span class="ed">@{{ node.editions.latestVersion }}</span>{% endif %}</div>{% endif %}
+    {% if node.editions and not asof.on %}<div><small>Editions</small><b>{{ node.editions.count }}</b>{% if node.editions.latestVersion %} <span class="ed">@{{ node.editions.latestVersion }}</span>{% endif %}</div>{% endif %}
     <div><small>Protection</small><span>{% if node.protection.encryption == "ENVELOPE" %}{{ icon("lock") }} encrypted{% else %}plain{% endif %} ·
       {% if node.protection.lake == "OBJECT_LOCK" %}Object Lock {{ node.protection.retainDays }} days{% else %}audit trail{% endif %}</span></div>
     <div><small>You may</small><span>{{ rights(node.you) or "see that it is here" }}</span></div>
@@ -22,14 +25,14 @@
     {% if children %}<table>
       <thead><tr><th>Name</th><th>Type</th><th>Under it</th><th>Editions</th><th>You may</th><th></th></tr></thead>
       <tbody>{% for n in children %}<tr>
-        <td><a href="/stacks?{{ {'under': n.callNumber}|urlencode }}"><b>{{ n.name }}</b></a><div class="cn small">{{ n.callNumber }}</div></td>
+        <td><a href="/stacks?{{ {'under': n.callNumber}|urlencode }}{{ asof.query }}"><b>{{ n.name }}</b></a><div class="cn small">{{ n.callNumber }}</div></td>
         <td><span class="badge b-{{ n.type|lower }}">{{ n.type|title }}</span></td>
         <td class="mono">{{ n.children if n.type != "VOLUME" else "—" }}</td>
         <td>{% if n.editions and n.editions.latestVersion %}<span class="ed">@{{ n.editions.latestVersion }}</span> <span class="muted small">{{ (n.editions.latestAt or "")[:10] }}</span>{% elif n.type == "VOLUME" %}<span class="muted">—</span>{% endif %}</td>
         <td>{{ rights(n.you) }}</td>
         <td>{% if n.type != "LIBRARY" %}<a class="btn-pill btn-ghost btn-sm" href="/shelves/add?{{ {'node': n.callNumber}|urlencode }}">Add to Study Table</a>{% endif %}</td>
       </tr>{% endfor %}</tbody>
-    </table>{% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="/stacks?{{ {'under': under or '', 'after': more}|urlencode }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
+    </table>{% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="/stacks?{{ {'under': under or '', 'after': more}|urlencode }}{{ asof.query }}">More {{ icon("arrow-right") }}</a></p>{% endif %}
     {% else %}<p class="empty">{% if node %}Nothing under {{ node.name }} that you can see.{% else %}You can reach no Library yet: ask an administrator for a role.{% endif %}</p>{% endif %}
   </div>{% endif %}
 
@@ -40,7 +43,7 @@
       {% elif editions %}<table>
         <thead><tr><th>Edition</th><th>Committed</th><th>Visible</th><th>Classification</th><th>Protection</th></tr></thead>
         <tbody>{% for e in editions %}<tr>
-          <td><span class="ed">@{{ e.version }}</span></td>
+          <td>{% if e.cardId %}<a href="/editions/{{ e.cardId|urlencode }}{% if asof.on %}?{{ asof.query[1:] }}{% endif %}"><span class="ed">@{{ e.version }}</span></a>{% else %}<span class="ed">@{{ e.version }}</span>{% endif %}</td>
           <td class="mono small nowrap">{{ (e.committedAt or "")[:16]|replace("T", " ") }}</td>
           <td class="small">{% if e.effectiveAt %}from {{ e.effectiveAt[:10] }}{% endif %}{% if e.expiresAt %} until {{ e.expiresAt[:10] }}{% endif %}{% if not e.effectiveAt and not e.expiresAt %}always{% endif %}</td>
           <td class="small">{{ e.classification or "" }}</td>
@@ -49,7 +52,7 @@
       </table>{% else %}<p class="empty">No Edition yet.</p>{% endif %}
     </div>
     <div>
-      {% if node.you.write %}<form class="panel form" method="post" action="/stacks/upload" enctype="multipart/form-data">
+      {% if asof.on %}<div class="panel"><p class="muted">Uploads are off while you look at another time.</p></div>{% elif node.you.write %}<form class="panel form" method="post" action="/stacks/upload" enctype="multipart/form-data">
         <h2>{{ icon("dock") }} Upload a new Edition</h2>
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="under" value="{{ under }}">
         <label>Document<input class="field" type="file" name="file" required></label>
@@ -66,7 +69,7 @@
     </div>
   </div>{% endif %}
 
-  {% if kinds and ((node and node.you.manage) or (not node and can_make_library)) %}<form class="panel form form-row" method="post" action="/stacks/new">
+  {% if not asof.on and kinds and ((node and node.you.manage) or (not node and can_make_library)) %}<form class="panel form form-row" method="post" action="/stacks/new">
     <h2>Add {% if node %}under {{ node.name }}{% else %}a Library{% endif %}</h2>
     <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="under" value="{{ under or '' }}">
     <label>Name<input class="field" name="name" required maxlength="200" value="{{ form.name or '' }}" autocomplete="off"></label>
@@ -77,3 +80,4 @@
   </form>{% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/js/suci_scrubber.js"></script>{% endblock %}

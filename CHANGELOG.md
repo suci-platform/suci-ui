@@ -1,6 +1,12 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Sprint 14: Reading Rooms and the Time Machine
+
+- **Reading Rooms (`/rooms`, `/rooms/{shelfId}`).** A Shelf or Study Table as three panes: its members, the graph explorer (from a chosen member's Edition graph) and the Librarian. The Librarian's answer is plain text with the console's own citation links; a server without it (404 or 501) has no Librarian pane. What a person may not see is the "Nothing here" page.
+- **Time Machine (`/time-machine` and a scrubber on Stacks, search, graph, Shelves and rooms).** The pair (valid at, known at) travels in the URL, with an "As of" banner; the slider sends on release; a Volume's scrubber shows the server's marks.
+- **Editions (`/editions/{card}`).** Opened through the server's read door, text only, with a cited quote marked.
+
 ## Sprint 13: Shelves
 
 - **Shelves (`/shelves`).** A grid of the Shelves and Study Tables you may see; a Shelf's members a page at a time, optionally as of a time; hand-picked members (add, exclude, pin, remove) and name, description and expiry for editors; a rule editor with Validate and Preview; shares, re-home and publish proposals, and retiring. "Add to Study Table" on Stacks rows. Nothing is counted; what a person may not see is the "Nothing here" page.

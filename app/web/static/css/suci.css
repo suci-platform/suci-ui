@@ -284,3 +284,22 @@ code.secret { display: inline-block; font: 13px var(--d-font-mono); padding: 6px
 .explorer-list { padding: 0 16px 12px; }
 .explorer-list table { margin-top: 8px; }
 .explorer-status.is-error { color: var(--d-bad); }
+
+/* ---------------------------------------------------------------------------------------------------- Reading Room and Time Machine */
+.asof-banner { margin: 12px auto 0; max-width: 1200px; padding: 8px 14px; border: 1px solid var(--d-warn); border-radius: 10px; background: var(--d-surface); }
+.scrubber { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; flex: 1 1 100%; }
+.scrubber label { display: flex; flex-direction: column; gap: 4px; font-size: 12.8px; }
+.scrubber .scrub-line { flex: 1 1 200px; } .scrubber .scrub-line[hidden] { display: none; }
+.scrub-marks { flex-basis: 100%; margin: 0; }
+.scrub-form { padding: 10px 16px; }
+.page-wide { max-width: 1600px; }
+.room { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr) minmax(300px, 1.3fr); gap: 14px; align-items: start; }
+.room-two { grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); }
+.room .explorer-side { flex: 1 1 100%; border-left: 0; }
+.room-list { padding: 6px 16px; } .room-list li { padding: 6px 0; overflow-wrap: anywhere; }
+.librarian #thread { padding: 0 16px; max-height: 62vh; overflow-y: auto; }
+.exchange { border-bottom: 1px solid var(--d-border); padding: 8px 0; overflow-wrap: anywhere; }
+.exchange-s, .exchange-said { white-space: pre-wrap; }
+.cite-form { display: inline; } button.cite { background: none; color: var(--d-link); cursor: pointer; }
+.edition-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 16px; }
+@media (max-width: 1100px) { .room, .room-two { grid-template-columns: 1fr; } }

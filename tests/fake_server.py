@@ -26,9 +26,10 @@ LIBRARY = {"label": "Library", "items": [{"href": "/stacks", "icon": "library", 
                                          {"separator": True},
                                          {"href": "/shelves", "icon": "shelf", "label": "Shelves", "note": "Focus groups", "separator": False},
                                          {"href": "/search", "icon": "search", "label": "Search", "note": "Find passages", "separator": False},
-                                         {"href": "/time-machine", "icon": "time", "label": "Time Machine", "note": "As of any date", "separator": False, "planned": "S14"}]}
+                                         {"href": "/receipts", "icon": "receipt", "label": "Answer Receipts", "note": "Verify and replay", "separator": False, "planned": "S19"}]}
 ADMIN = {"label": "Admin", "items": [{"href": "/admin/access", "icon": "shield", "label": "Access explorer", "note": "Who can see what", "separator": False}]}
-TILE = {"href": "/rooms", "icon": "room", "title": "Reading Rooms", "text": "Pick up where you left off.", "planned": "S14"}
+TILE = {"href": "/rooms", "icon": "room", "title": "Reading Rooms", "text": "Pick up where you left off."}
+LATER = {"href": "/obligations", "icon": "scale", "title": "Obligations", "text": "Regulation-as-Code.", "planned": "S22"}
 
 
 def _unb64(s: str) -> bytes:
@@ -68,6 +69,7 @@ class FakeSuciServer:
         self._init_changes()
         self._init_feed_exam()
         self._init_shelves()
+        self._init_rooms()
         self.hold_flags: dict | None = None             # None: the reviewer may do everything; a test can set the `you` flags it wants
         self.holds_db: dict[str, dict] = {
             "h-1": self.make_hold("h-1", "Credit Policy 3", acquirer="ted", report="@prefix sh: <http://www.w3.org/ns/shacl#> .\n[] sh:resultMessage \"owner is missing\" ."),
@@ -122,6 +124,57 @@ class FakeSuciServer:
         h["resolution"] = "RELEASED" if action == "release" else "WITHDRAWN"
         h.update(resolvedAt="2027-03-03T10:00:00Z", resolvedBy=user, note=body.get("reason"))
         return ok({"resolution": h["resolution"]})
+
+    # ------------------------------------------------------------------------------------------- the Time Machine and Reading Rooms (S14)
+    def _init_rooms(self):
+        """`librarian` is the server's status for a server without one (404 or 501); `rooms_api` likewise for the rooms list."""
+        self.librarian, self.rooms_api, self.ask_error, self.as_of_busy = None, True, None, False
+        self.asked: list[dict] = []
+        self.as_of_calls: list[tuple] = []
+        cite = {"edition": "cn=Credit Policy,ou=Risk,o=Bank@2", "cardId": "c2", "ordinal": 0, "span": "char=4,30", "quote": "limits are reviewed yearly"}
+        self.answer = {"answerId": "a-1", "result": "ANSWERED", "validAt": "2027-03-01T00:00:00Z", "knownAt": "2027-03-02T00:00:00Z",
+                       "sentences": [{"text": "Limits are reviewed <b>yearly</b> [link](http://evil).", "cites": [cite]}],
+                       "passages": [{"cardId": "c2", "title": "Credit <Policy>", "used": True, "injectionSuspect": True, "via": [f"{self.EX}n2"],
+                                     "chunk": {"heading": "Limits", "snippet": "The limits are reviewed yearly.", "highlights": [[4, 10]]}},
+                                    {"cardId": "c1", "title": "Old", "used": False, "chunk": {"snippet": "<img src=x>"}}]}
+
+    def rooms_door(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        parts = path.split("/")[4:]                       # after /api/v1/reading-rooms
+        if not parts:
+            if not self.rooms_api:
+                return refuse(404, "SUC-1004", "no such endpoint")
+            return ok({"rooms": [{"shelfId": "sh-risk", "name": "Model Risk room", "home": "ou=Risk,o=Bank"}], "cursor": "r2"})
+        if self.librarian:
+            return refuse(self.librarian, "SUC-1004", "no Librarian here")
+        if parts[0] not in self.shelves_db:
+            return refuse(404, "SUC-1004", f"There is no shelf {parts[0]}.")
+        if method == "GET":
+            return refuse(405, "SUC-1000", "method not allowed")
+        self.asked.append({"shelf": parts[0], **body})
+        if self.ask_error:
+            return refuse(*self.ask_error)
+        if "nothing" in body["question"]:
+            return ok({"result": "NO_SUPPORT", "message": "The Librarian found nothing you may read on this Shelf that answers that.",
+                       "sentences": [], "passages": []})
+        return ok(self.answer)
+
+    def time_door(self, req, path, refuse, hdr):
+        """Ticks and the Edition door. "c-gone" is withdrawn or hidden: the one 404."""
+        q = dict(req.url.params)
+        if path.endswith("/ticks"):
+            if "Credit Policy" not in path:
+                return refuse(404, "SUC-1004", "there is no volume")
+            return httpx.Response(200, json={"volume": "v", "marks": [{"at": "2027-01-01T00:00:00.123456Z", "version": 1},
+                                                                      {"at": "2027-02-01T00:00:00Z", "version": 2}], "truncated": True}, headers=hdr)
+        card = path.split("/")[4]
+        self.as_of_calls.append((card, q))
+        if card == "c-gone":
+            return refuse(404, "SUC-1004", "there is no such Edition")
+        kind = "application/pdf" if card == "c-pdf" else "text/markdown"
+        body = b"%PDF-1.7" if card == "c-pdf" else b"# H\nThe limits are reviewed yearly. <script>alert(9)</script>"
+        return httpx.Response(200, content=body, headers={**hdr, "Content-Type": kind, "Suci-Edition": "cn=Credit Policy,ou=Risk,o=Bank@2",
+                                                          "Content-Disposition": "attachment; filename=policy.md"})
 
     # ------------------------------------------------------------------------------------------------------------------ shelves (S13)
     def _init_shelves(self):
@@ -309,6 +362,7 @@ class FakeSuciServer:
     def _init_graph(self):
         ex = self.EX
         self.graph_calls: list[dict] = []
+        self.node_calls: list[dict] = []
         self.explore_calls: list[tuple] = []
         self.graph_rows = [{"s": {"type": "uri", "value": f"{ex}n{i}"}, "label": {"type": "literal", "value": f"Node {i}", "xml:lang": "en"}} for i in range(1, 6)]
         self.graph_rows[0]["label"] = {"type": "literal", "value": "<script>alert(1)</script>"}
@@ -350,6 +404,7 @@ class FakeSuciServer:
             return ok({"kgs": self.kgs_db, "truncated": getattr(self, "kgs_truncated", False)})
         if path == "/api/v1/graph/node":
             iri = req.url.params.get("iri", "")
+            self.node_calls.append(dict(req.url.params))
             if not iri.startswith(self.EX):
                 return refuse(404, "SUC-1004", f"there is no node {iri}")
             cur = int(req.url.params.get("cursor") or 0)
@@ -588,7 +643,7 @@ class FakeSuciServer:
             return httpx.Response(200, json=u, headers=hdr)
         if path == "/api/v1/shell":
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
-            tiles = [TILE] if "content.read" in u["powers"] else []
+            tiles = [TILE, LATER] if "content.read" in u["powers"] else []
             return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
         if path == "/api/v1/shelves" or path.startswith("/api/v1/shelves/"):
             return self.shelves(req, method, path, claims["sub"], body, refuse, hdr)
@@ -610,6 +665,10 @@ class FakeSuciServer:
             return self.holdshelf(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/ontologies" or path.startswith(("/api/v1/ontologies/", "/api/v1/stacks/ontologies")):
             return self.ontology(req, method, path, claims["sub"], body, refuse, hdr)
+        if path == "/api/v1/reading-rooms" or path.startswith("/api/v1/reading-rooms/"):
+            return self.rooms_door(req, method, path, claims["sub"], body, refuse, hdr)
+        if path.endswith("/ticks") or (path.startswith("/api/v1/editions/") and path.endswith("/content")):
+            return self.time_door(req, path, refuse, hdr)
         if path.startswith(("/api/v1/stacks", "/api/v1/acquisitions", "/api/v1/editions")):
             return self.library(req, method, path, claims["sub"], refuse, hdr)
         if path.startswith("/api/v1/admin/people"):
@@ -692,10 +751,13 @@ class FakeSuciServer:
             cn = body["rdn"] + "," + body["parent"]
             return ok({"callNumber": cn, "name": body["name"], "type": body["type"], "children": 0, "you": {}}, 201)
         if path == "/api/v1/editions":
+            self.as_of_calls.append(("list", q))
+            if self.as_of_busy and ("validAt" in q or "knownAt" in q):
+                return refuse(429, "SUC-1029", "Two requests as of a time are already running; try again.")
             return ok([{"cardId": "c1", "version": 1, "committedAt": "2027-01-01T00:00:00Z", "effectiveAt": None, "expiresAt": None,
-                        "classification": "INTERNAL", "protection": "ENVELOPE"},
+                        "classification": "INTERNAL", "protection": "ENVELOPE", "graph": f"{self.EX}ed1"},
                        {"cardId": "c2", "version": 2, "committedAt": "2027-02-01T00:00:00Z", "effectiveAt": "2027-03-01T00:00:00Z", "expiresAt": None,
-                        "classification": "CONFIDENTIAL", "protection": "ENVELOPE"}])
+                        "classification": "CONFIDENTIAL", "protection": "ENVELOPE", "graph": f"{self.EX}ed2"}])
         if path == "/api/v1/acquisitions" and method == "POST":
             if user != "root":
                 return refuse(403, "SUC-1003", "this needs content.write over " + q.get("volume", ""))

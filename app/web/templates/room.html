@@ -1,0 +1,41 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. A Reading Room: the Shelf's members, the graph and the Librarian. #}
+{% extends "base.html" %}
+{% from "_scrubber.html" import scrubber %}
+{% block title %}{{ s.name }} · Reading Room · Sūci{% endblock %}
+{% block content %}
+<div class="page page-wide">
+  <nav class="crumbs"><a href="/rooms{% if asof.on %}?{{ asof.query[1:] }}{% endif %}">Reading Rooms</a><span aria-hidden="true">›</span><b aria-current="page">{{ s.name }}</b></nav>
+  <h1>{{ icon("room") }} {{ s.name }}</h1>
+  <p><a class="btn-pill btn-ghost btn-sm" href="/shelves/{{ s.id|urlencode }}{% if asof.on %}?{{ asof.query[1:] }}{% endif %}">Open the {{ "Study Table" if s.kind == "STUDY_TABLE" else "Shelf" }}</a></p>
+  <form class="panel toolbar scrub-form" method="get" action="{{ base }}">{{ scrubber(asof) }}<button class="btn-pill btn-ghost" type="submit">Show</button></form>
+  <div class="room{% if not librarian %} room-two{% endif %}">
+    <section class="panel"><h2>On this Shelf</h2>
+      {% if members %}<ul class="plain room-list">{% for m in members %}<li{% if chosen == m.cardId %} aria-current="true"{% endif %}>
+        <a href="{{ m.href }}"><b>{{ m.title }}</b></a> <span class="ed">@{{ m.editionNo }}</span>
+        <div class="small"><a class="cn" href="/stacks?{{ {'under': m.callNumber}|urlencode }}{{ asof.query }}">{{ m.callNumber }}</a></div></li>{% endfor %}</ul>
+      {% else %}<p class="empty">Nothing here that you may read.</p>{% endif %}
+      {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="{{ more }}">Load more {{ icon("arrow-right") }}</a></p>{% endif %}
+    </section>
+    <section class="panel explorer-panel"><h2>Graph</h2>
+      {% with hops="1", limit="500", shelf=s.id %}{% include "_explorer.html" %}{% endwith %}
+    </section>
+    {% if librarian %}<section class="panel librarian"><h2>Librarian</h2>
+      <div id="thread" aria-live="polite">{% if x or (question and notice) %}{% with notice=none %}{% include "_librarian_exchange.html" %}{% endwith %}{% endif %}</div>
+      <form class="form" id="ask" method="post" action="{{ base }}/ask">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="askKey" value="{{ ask_key }}">
+        <input type="hidden" name="validAt" value="{{ asof.valid_at }}"><input type="hidden" name="knownAt" value="{{ asof.known_at }}">
+        <label>Ask about this Shelf<textarea class="field" name="question" rows="3" maxlength="{{ max_question }}" required>{{ question if not x else "" }}</textarea></label>
+        <button class="btn-pill btn-accent" type="submit">Ask</button>
+        <p class="muted small">It answers only from passages you may read, and each question stands alone.</p>
+      </form>
+    </section>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/graphology/graphology.umd.min.js"></script>
+<script src="/static/vendor/sigma/sigma.min.js"></script>
+<script src="/static/js/suci_explorer.js"></script>
+<script src="/static/js/suci_scrubber.js"></script>
+{% if librarian %}<script src="/static/js/suci_librarian.js"></script>{% endif %}
+{% endblock %}

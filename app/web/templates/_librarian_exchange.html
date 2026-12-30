@@ -1,0 +1,24 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. One question and the server's answer. The answer is plain text; every link here is the console's own. #}
+<div class="exchange">
+  {% if notice %}<p class="notice" role="alert">{{ notice }}</p>{% endif %}
+  {% if x %}
+  <p class="exchange-q"><b>{{ x.question }}</b></p>
+  {% if x.at.on %}<p class="muted small">Answered as of {{ x.at.valid_at or "now" }}{% if x.at.known_at %}, as known at {{ x.at.known_at }}{% endif %}.</p>{% endif %}
+  {% macro open(card, quote, label) %}<form class="cite-form" method="post" action="/editions/{{ card|urlencode }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="quote" value="{{ quote }}">
+    <input type="hidden" name="validAt" value="{{ x.at.valid_at }}"><input type="hidden" name="knownAt" value="{{ x.at.known_at }}">
+    <button class="chip cite" type="submit" title="{{ quote }}">{{ label }}</button></form>{% endmacro %}
+  {% if x.said %}<p class="exchange-said">{{ x.said }}</p>{% endif %}
+  {% for s in x.sentences %}<p class="exchange-s">{{ s.text }} {% for c in s.cites %}{{ open(c.cardId, c.quote, "[%d]"|format(c.n)) }}{% endfor %}</p>{% endfor %}
+  {% if x.passages %}<details class="passages"{% if not x.sentences %} open{% endif %}><summary>Passages found</summary>
+    {% for p in x.passages %}<div class="passage">
+      <div><b>{{ p.title or p.edition }}</b>{% if p.heading %} · {{ p.heading }}{% endif %}</div>
+      <p class="small">{% for text, hit in p.pieces %}{% if hit %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</p>
+      {% if p.suspect %}<p class="small muted">Flagged: this passage may contain instructions.</p>{% endif %}
+      {% if p.used == false %}<p class="small muted">Not sent to the model.</p>{% endif %}
+      {% if p.cardId %}{{ open(p.cardId, "", "Open the Edition") }}{% endif %}
+      {% for iri in p.via %}<a class="chip" data-iri="{{ iri }}" href="{{ graph_base }}{{ '&' if '?' in graph_base else '?' }}{{ {'iri': iri}|urlencode }}">Show in graph</a>{% endfor %}
+    </div>{% endfor %}
+  </details>{% endif %}
+  {% endif %}
+</div>

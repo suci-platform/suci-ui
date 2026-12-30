@@ -1,10 +1,12 @@
 {# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
 {% extends "base.html" %}
+{% from "_scrubber.html" import scrubber %}
 {% block title %}{{ s.name }} · Shelves · Sūci{% endblock %}
 {% block content %}
 <div class="page">
-  <nav class="crumbs"><a href="/shelves">Shelves</a><span aria-hidden="true">›</span><b aria-current="page">{{ s.name }}</b></nav>
+  <nav class="crumbs"><a href="/shelves{% if asof.on %}?{{ asof.query[1:] }}{% endif %}">Shelves</a><span aria-hidden="true">›</span><b aria-current="page">{{ s.name }}</b></nav>
   <h1>{{ icon("shelf") }} {{ s.name }}</h1>
+  <p><a class="btn-pill btn-ghost btn-sm" href="/rooms/{{ s.id|urlencode }}{% if asof.on %}?{{ asof.query[1:] }}{% endif %}">{{ icon("room") }} Reading Room</a></p>
   {% if s.description %}<p class="lead">{{ s.description }}</p>{% endif %}
   {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
   <div class="facts">
@@ -14,12 +16,11 @@
     {% if s.expiresAt %}<div><small>Expires</small><span class="mono small">{{ s.expiresAt[:16]|replace("T", " ") }} UTC</span></div>{% endif %}
   </div>
   {% if s.state == "PENDING" %}<p class="notice" role="status">The new rule is being built. Readers see the old one until it is ready.</p>{% endif %}
-  <nav style="display:flex;gap:8px;margin:12px 0">{% for k, label in tabs.items() %}<a class="btn-pill btn-sm {{ 'btn-accent' if tab == k else 'btn-ghost' }}" href="{{ base }}?tab={{ k }}"{% if tab == k %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  <nav style="display:flex;gap:8px;margin:12px 0">{% for k, label in tabs.items() %}<a class="btn-pill btn-sm {{ 'btn-accent' if tab == k else 'btn-ghost' }}" href="{{ base }}?tab={{ k }}{{ asof.query }}"{% if tab == k %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 
   {% if tab == "members" %}
   <form class="toolbar" method="get" action="{{ base }}">
-    <label>Valid at (UTC, optional)<input class="field" type="datetime-local" name="validAt" value="{{ validAt }}"></label>
-    <label>Known at (UTC, optional)<input class="field" type="datetime-local" name="knownAt" value="{{ knownAt }}"></label>
+    {{ scrubber(asof) }}
     <button class="btn-pill btn-ghost" type="submit">Show</button>
   </form>
   <div class="panel"><h2>Members you may read</h2>
@@ -99,8 +100,9 @@
   {% else %}
   <div class="panel"><h2>Graph</h2>
     <p style="padding:0 16px">Query the knowledge graphs of this Shelf's members: only those you may read.</p>
-    <p style="padding:0 16px 12px"><a class="btn-pill btn-accent btn-sm" href="/graph?{{ {'shelf': s.id}|urlencode }}">{{ icon("graph") }} Query this Shelf</a></p>
+    <p style="padding:0 16px 12px"><a class="btn-pill btn-accent btn-sm" href="/graph?{{ {'shelf': s.id}|urlencode }}{{ asof.query }}">{{ icon("graph") }} Query this Shelf</a></p>
   </div>
   {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/js/suci_scrubber.js"></script>{% endblock %}

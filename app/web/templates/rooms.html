@@ -1,0 +1,17 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Reading Rooms · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("room") }} Reading Rooms</h1>
+  <p class="lead">A room is a Shelf with its graph and the Librarian beside it. You see only what you may read.</p>
+  <div class="panel"><h2>Your rooms</h2>
+    {% if rooms %}<table><thead><tr><th>Name</th><th>Home</th></tr></thead>
+      <tbody>{% for r in rooms %}<tr>
+        <td><a href="/rooms/{{ r.id|urlencode }}{% if asof.on %}?{{ asof.query[1:] }}{% endif %}"><b>{{ r.name }}</b></a><div class="small muted">{{ r.description or "" }}</div></td>
+        <td class="cn small">{{ r.home or "" }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">No room that you may see.</p>{% endif %}
+  </div>
+  {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="{{ more }}">Load more {{ icon("arrow-right") }}</a></p>{% endif %}
+</div>
+{% endblock %}

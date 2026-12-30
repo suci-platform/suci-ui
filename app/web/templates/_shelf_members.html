@@ -1,7 +1,7 @@
 {# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
 <table><thead><tr><th>Title</th><th>Edition</th><th>Why it is here</th></tr></thead>
   <tbody>{% for m in rows %}<tr>
-    <td><a href="/stacks?{{ {'under': m.callNumber}|urlencode }}"><b>{{ m.title }}</b></a><div class="cn small">{{ m.callNumber }}</div></td>
+    <td><a href="/stacks?{{ {'under': m.callNumber}|urlencode }}{{ asof.query if asof else '' }}"><b>{{ m.title }}</b></a><div class="cn small">{{ m.callNumber }}</div></td>
     <td><span class="ed">@{{ m.editionNo }}</span></td>
     <td><span class="badge">{{ {"STATIC": "picked", "RULE": "rule", "PIN": "pinned"}.get(m.via, m.via) }}</span></td>
   </tr>{% endfor %}</tbody></table>

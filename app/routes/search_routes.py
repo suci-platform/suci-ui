@@ -12,6 +12,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse
 
 from app.core.backend import BackendError
+from app.routes import asof
 from app.routes.admin_routes import _gate
 from app.routes.common import page
 
@@ -55,21 +56,24 @@ def groups(hits: list[dict]) -> list[dict]:
     for h in hits:
         key = str(h.get("cardId") or h.get("edition"))
         g = order.setdefault(key, {"edition": h.get("edition"), "title": h.get("title"), "volume": h.get("volume"), "volumeName": h.get("volumeName"),
-                                   "version": h.get("version"), "passages": []})
+                                   "version": h.get("version"), "cardId": h.get("cardId"), "passages": []})
         ch = h.get("chunk") or {}
         g["passages"].append({"heading": ch.get("heading"), "pieces": marked(ch.get("snippet"), ch.get("highlights")), "ranks": h.get("ranks")})
     return list(order.values())
 
 
 def _form(request: Request, who, status_code: int = 200, **kw):
+    form = {"query": "", "under": "", "validAt": "", "knownAt": "", **kw.pop("form", {})}
     return page(request, "search.html", who, status_code=status_code, csrf=request.app.state.auth.csrf(who), max_query=MAX_QUERY,
-                form={"query": "", "under": "", "validAt": "", "knownAt": "", **kw.pop("form", {})}, **kw)
+                asof=asof.pair(form["validAt"], form["knownAt"]), form=form, **kw)
 
 
 @router.get("", response_class=HTMLResponse)
-def search(request: Request, under: str | None = None):
-    who, go = _gate(request, "/search" + ("?" + urlencode({"under": under}) if under else ""))
-    return go or _form(request, who, form={"under": under or ""})
+def search(request: Request, under: str | None = None, validAt: str = "", knownAt: str = ""):
+    when = asof.pair(validAt, knownAt)
+    back = urlencode(({"under": under} if under else {}) | when.params)
+    who, go = _gate(request, "/search" + ("?" + back if back else ""))
+    return go or _form(request, who, form={"under": under or "", "validAt": when.valid_at, "knownAt": when.known_at})
 
 
 @router.post("", response_class=HTMLResponse)
@@ -77,7 +81,7 @@ def run(request: Request, query: str = Form(""), under: str = Form(""), validAt:
     who, go = _gate(request, "/search")
     if go:
         return go
-    form = {"query": query, "under": under.strip(), "validAt": validAt.strip(), "knownAt": knownAt.strip()}
+    form = {"query": query, "under": under.strip(), "validAt": asof.utc(validAt), "knownAt": asof.utc(knownAt)}
     if not request.app.state.auth.csrf_ok(who, csrf):
         return _form(request, who, 403, form=form, notice="This form has expired. Please try again.")
     if not query.strip():

@@ -16,6 +16,7 @@ from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.core.backend import BackendError
+from app.routes import asof
 from app.routes.admin_routes import _gate, _refused, crumbs
 from app.routes.common import page
 
@@ -45,14 +46,22 @@ def _stacks(request: Request, who, under: str | None, notice: str | None = None,
     except BackendError as e:
         return _refused(request, who, e, "Stacks")
     node = model.get("node")
-    editions, recent = [], []
+    editions, recent, marks, more_marks = [], [], [], False
+    when = asof.pair(request.query_params.get("validAt"), request.query_params.get("knownAt"))
     if node and node["type"] == "VOLUME":
         if node["you"]["read"]:
             try:
-                editions = list(reversed(backend.editions(who, under)))
-            except BackendError:
+                editions = list(reversed(backend.editions(who, under, when.params or None)))
+            except BackendError as e:
                 editions = []
-        if node["you"]["write"]:
+                if when.on:                  # a time was asked for: say why there is no answer (too many at once, a time not yet come)
+                    notice, status_code = e.detail, e.status if 400 <= e.status < 600 else 502
+            try:
+                ticks = backend.ticks(who, under) or {}
+                marks, more_marks = ticks.get("marks", []), bool(ticks.get("truncated"))
+            except BackendError:
+                pass                         # a server without ticks, or one that is busy: a plain axis
+        if node["you"]["write"] and not when.on:
             try:
                 recent = backend.acquisitions(who, under, 10)
             except BackendError:
@@ -60,7 +69,7 @@ def _stacks(request: Request, who, under: str | None, notice: str | None = None,
     kinds = node.get("mayHold", []) if node else ["LIBRARY"]       # what may go here: the server's rule, never the console's
     return page(request, "stacks.html", who, status_code=status_code, under=under, node=node, children=model.get("children", []),
                 more=model.get("next"), crumbs=crumbs(under), editions=editions, recent=recent, kinds=kinds, classes=CLASSES,
-                csrf=request.app.state.auth.csrf(who), notice=notice or DONE.get(request.query_params.get("done", "")), form=form or {},
+                csrf=request.app.state.auth.csrf(who), asof=when, marks=marks, more_marks=more_marks, notice=notice or DONE.get(request.query_params.get("done", "")), form=form or {},
                 max_mb=_max_mb(node), can_make_library=bool({"*", "directory.manage"} & set(who.powers or ())))
 
 
