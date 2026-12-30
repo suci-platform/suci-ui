@@ -1,0 +1,29 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Search status · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("server") }} Search status</h1>
+  <p class="lead">Where the server that answered sends text to be embedded.</p>
+  {% if error %}<p class="notice" role="status">{{ error }}</p>{% endif %}
+  {% if public %}
+  <div class="facts">
+    <div><small>Path</small><span class="mono">{{ public.path }}</span></div>
+    <div><small>Residency</small><span class="badge">{{ public.residency or "—" }}</span></div>
+  </div>
+  {% elif not error %}<p class="muted">This server reports no embedder.</p>{% endif %}
+  {% if admin %}
+  <div class="panel"><h2>For administrators</h2>
+    <table><tbody>
+      {% set h = admin.hosted or {} %}
+      {% for label, value in [("State", admin.state), ("Mode", admin.mode), ("Problem", admin.problem),
+          ("Hosted host", h.host), ("Hosted model", h.model), ("Last hosted failure", h.problem), ("Failed at", h.problemAt),
+          ("Embed jobs waiting", admin.backlog), ("Oldest waiting since", admin.backlogOldest),
+          ("Editions kept inside since start", admin.keptInside)] if value is not none and value is defined %}
+      <tr><th>{{ label }}</th><td class="mono small">{{ value }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  {% endif %}
+  {% if note %}<p class="muted small">{{ note }}</p>{% endif %}
+</div>
+{% endblock %}

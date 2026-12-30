@@ -235,6 +235,41 @@ class BackendClient:
         """question is why, who or what; the params are the server's own names."""
         return self._get(f"/access/{question}", ident, params=params)
 
+    # ------------------------------------------------------------------------------------------------ embedding models and policies (S15)
+    def search_models(self, ident) -> list:
+        return (self._get("/search/models", ident, params={"coverage": "true"}) or {}).get("models", [])
+
+    def propose_model(self, ident, body: dict) -> dict:
+        return self._send("POST", "/search/models", ident, json=body)
+
+    def use_model(self, ident, model_id: str, reason: str | None) -> dict:
+        return self._send("POST", f"/search/models/{quote(model_id, safe='')}/use", ident, json={"reason": reason} if reason else {})
+
+    def drop_vectors(self, ident, model_id: str) -> dict:
+        """The server deletes for up to 20 seconds at a time, so the call waits longer than others; `more` says to ask again."""
+        return self._send("POST", f"/search/models/{quote(model_id, safe='')}/drop-vectors", ident, json={}, timeout=30.0)
+
+    def embed_policy(self, ident, under: str) -> dict:
+        return self._get("/embed-policies", ident, params={"under": under})
+
+    def set_embed_policy(self, ident, node: str, residency: str, locked: bool, reason: str | None) -> dict:
+        """Widening is only proposed ({state: PROPOSED}); narrowing applies at once ({state: APPLIED})."""
+        body = {"node": node, "maxResidency": residency, "locked": locked, **({"reason": reason} if reason else {})}
+        return self._send("PUT", "/embed-policies", ident, json=body)
+
+    def readiness(self, ident) -> dict:
+        """The answering server's readiness. A node that is not ready answers 503 with the same body."""
+        try:
+            return self._get("/health/ready", ident) or {}
+        except BackendError as e:
+            if "embedder" in e.body or "status" in e.body:
+                return e.body
+            raise
+
+    def search_status(self, ident) -> dict:
+        """The embedder as administrators see it."""
+        return self._get("/search/status", ident) or {}
+
     # --------------------------------------------------------------------------------------------------------------------- approvals
     def changes(self, ident, state: str | None = None, mine: bool = False) -> dict:
         params = {**({"state": state} if state else {}), **({"mine": "true"} if mine else {})}

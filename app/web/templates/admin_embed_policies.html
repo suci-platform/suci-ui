@@ -1,0 +1,33 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Embedding policies · Admin · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>{{ icon("shield") }} Embedding policies</h1>
+  <p class="lead">How far the passages under a node may travel to be embedded. Without a policy they stay local.</p>
+  {% if notice %}<p class="notice" role="status">{{ notice }}{% if change %} <a href="/admin/approvals/change?{{ {'id': change}|urlencode }}">Open the change</a>{% endif %}</p>{% endif %}
+  <form class="panel form" method="get" action="/admin/embed-policies" style="padding:12px 16px">
+    <label>Node<input class="field mono" name="under" value="{{ under }}" placeholder="ou=Risk,o=Bank" required></label>
+    <button class="btn-pill btn-ghost" type="submit">Show</button>
+  </form>
+  {% if policy %}
+  <div class="facts">
+    <div><small>Node</small><span class="cn">{{ policy.node }}</span></div>
+    <div><small>Passages may go as far as</small><span class="badge">{{ policy.maxResidency }}</span></div>
+    <div><small>Decided at</small><span class="cn">{{ policy.decidedAt or "no policy: local" }}</span></div>
+    <div><small>Locked at</small><span class="cn">{{ policy.lockedAt or "—" }}</span></div>
+  </div>
+  <p class="muted small">{{ policy.note }}</p>
+  <form class="panel form" method="post" action="/admin/embed-policies" style="padding:12px 16px">
+    <h2>Change</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="node" value="{{ under }}">
+    <label>Furthest<select class="field" name="maxResidency">{% for r in residencies %}
+      <option value="{{ r }}"{% if r == (form.maxResidency or policy.maxResidency) %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+    <label><input type="checkbox" name="locked" value="on"{% if form.locked %} checked{% endif %}> Lock: nothing below may go further</label>
+    <label>Reason<input class="field" name="reason" value="{{ form.reason }}"></label>
+    <p class="muted small">Widening, or lifting a lock, needs a second person. Narrowing applies at once and stops new sends; vectors already made are kept.</p>
+    <button class="btn-pill btn-accent" type="submit">Save</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

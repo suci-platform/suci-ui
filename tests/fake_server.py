@@ -19,7 +19,7 @@ PROFILES = {
     "priya": {"username": "priya", "displayName": "Priya Raman", "kind": "USER", "roles": ["reader"], "powers": ["content.read"],
               "admin": False, "mustChangePassword": False},
     "root": {"username": "root", "displayName": "Platform Admin", "kind": "USER", "roles": ["admin"],
-             "powers": ["acl.manage", "directory.manage", "role.assign"], "admin": True, "mustChangePassword": False},
+             "powers": ["acl.manage", "directory.manage", "llm.manage", "role.assign"], "admin": True, "mustChangePassword": False},
 }
 PASSWORDS = {"priya": "priya-long-password", "root": "root-long-password!"}
 LIBRARY = {"label": "Library", "items": [{"href": "/stacks", "icon": "library", "label": "Stacks", "note": "Browse", "separator": False},
@@ -40,6 +40,7 @@ class FakeSuciServer:
     def __init__(self, node: str = "suci-1"):
         self.node = node
         self.sessions: dict[str, str] = {}
+        self.embed_calls: list[dict] = []
         self.up = True
         self.calls: list[str] = []
         self.console_rows: dict[str, str] = {}
@@ -442,6 +443,40 @@ class FakeSuciServer:
         cut = lim < len(rows)
         return ok({"head": {"vars": ["s", "label"]}, "results": {"bindings": rows[:lim]}, "truncated": cut or "DEEP" in q, "truncatedBy": "DEPTH" if "DEEP" in q else ("ROWS" if cut else None)} | base)
 
+    # ------------------------------------------------------------------------------------------------------- hosted embedding (S15)
+    ready_status = 200
+    embedder = {"mode": "in-server", "state": "ready", "model": "multilingual-e5-small", "hosted": {"path": "hosted", "residency": "bank-cloud"}}
+    admin_status: dict | None = None                     # None: the server has no /search/status yet
+
+    def embedding(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        if path == "/api/v1/search/status":
+            return ok(self.admin_status) if self.admin_status else refuse(404, "SUC-1004", "no such endpoint")
+        if user != "root":
+            return refuse(403, "SUC-1003", "this needs llm.manage")
+        if method != "GET":
+            self.embed_calls.append({"method": method, "path": path, "body": body})
+        if path == "/api/v1/embed-policies":
+            node = req.url.params.get("under") if method == "GET" else body.get("node")
+            if "Secret" in node:
+                return refuse(404, "SUC-1004", f"There is no node {node}.")
+            if method == "GET":
+                return ok({"node": node, "maxResidency": "local", "decidedAt": "above", "lockedAt": None, "note": "sealed stays local"})
+            if body["maxResidency"] == "local":
+                return ok({"state": "APPLIED"})
+            return ok({"state": "PROPOSED", "changeId": "chg-policy"}, 202)
+        if path == "/api/v1/search/models" and method == "GET":
+            return ok({"models": [
+                {"modelId": "e5-small", "kind": "file", "dimensions": 384, "sha256": "a" * 64, "inUse": True, "residency": "local", "host": None,
+                 "passagesAllowed": 10, "covered": 10, "coveragePercent": 100, "tokensEstimated": 0, "passagesKeptInside": 0},
+                {"modelId": "big<b>", "kind": "hosted", "dimensions": 1024, "sha256": "b" * 64, "inUse": False, "residency": "bank-cloud",
+                 "host": "gw.bank.example", "passagesAllowed": 8, "covered": 4, "coveragePercent": 50, "tokensEstimated": 900, "passagesKeptInside": 2}]})
+        if path.endswith("/drop-vectors"):
+            return ok({"model": path.split("/")[-2], "dropped": 7, "more": True})
+        if path.endswith("/use"):
+            return refuse(409, "SUC-1009", "Only 50% of the passages have its vector.") if "big" in path else ok({"changeId": "chg-use"}, 202)
+        return ok({"changeId": "chg-add", "state": "PROPOSED"}, 202)
+
     # ----------------------------------------------------------------------------------------------------- maker-checker (S9)
     def _init_changes(self):
         self.change_calls: list[dict] = []
@@ -583,7 +618,8 @@ class FakeSuciServer:
         self.calls.append(f"{method} {path}")
         hdr = {"Suci-Node": self.node, "Suci-Cluster-Epoch": "1"}
         if path == "/api/v1/health/ready":
-            return httpx.Response(200, json={"status": "UP", "node": self.node, "schema": "ok"}, headers=hdr)
+            return httpx.Response(self.ready_status, json={"status": "UP" if self.ready_status == 200 else "DOWN", "node": self.node,
+                                                           "schema": "ok", "embedder": self.embedder}, headers=hdr)
         if path == "/api/v1/cluster":
             return httpx.Response(200, json={"epoch": 1, "members": [{"node_id": self.node, "address": str(req.url.copy_with(path=""))}]}, headers=hdr)
         claims = self._claims(req)
@@ -653,6 +689,8 @@ class FakeSuciServer:
             return self.exams(path, dict(req.url.params), claims["sub"], refuse, hdr)
         if path == "/api/v1/search":
             return self.search(body, claims["sub"], refuse, hdr)
+        if path.startswith(("/api/v1/search/models", "/api/v1/search/status", "/api/v1/embed-policies")):
+            return self.embedding(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/search/indexing":
             return self.indexing(method, req.url.params, body, claims["sub"], refuse, hdr)
         if path.startswith("/api/v1/access/"):

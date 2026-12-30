@@ -1,6 +1,12 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Sprint 15: hosted embedding screens
+
+- **Search models (`/admin/search/models`).** The models with where each one's texts go, coverage, passages kept inside and tokens left; propose a model, propose a switch, and drop an old model's vectors after a confirm page. A second person approves on Admin > Approvals.
+- **Embedding policies (`/admin/embed-policies`).** The policy in force at a node and a change to it: widening is proposed, narrowing applies at once. A node you cannot see is the "Nothing here" page.
+- **Search status (`/status`).** The embedder's path and residency for everyone signed in; those who manage models also see the details, where the server offers them.
+
 ## Sprint 14: Reading Rooms and the Time Machine
 
 - **Reading Rooms (`/rooms`, `/rooms/{shelfId}`).** A Shelf or Study Table as three panes: its members, the graph explorer (from a chosen member's Edition graph) and the Librarian. The Librarian's answer is plain text with the console's own citation links; a server without it (404 or 501) has no Librarian pane. What a person may not see is the "Nothing here" page.
