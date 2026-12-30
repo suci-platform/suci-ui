@@ -1,0 +1,18 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. #}
+{% extends "base.html" %}
+{% block title %}Tasks · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <h1>Tasks</h1>
+  {% if notices %}<div class="panel"><h2>Answers you received</h2>
+    <ul class="plain">{% for n in notices %}<li>{% if n.state == "NEW" %}<span class="badge b-sched">NEW</span>{% endif %}<span>{{ n.sentence }}</span></li>{% endfor %}</ul></div>{% endif %}
+  <nav style="display:flex;gap:8px;margin:12px 0">{% for k, label in states.items() %}<a class="btn-pill btn-sm {{ 'btn-accent' if state == k else 'btn-ghost' }}" href="/tasks?state={{ k }}"{% if state == k %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  <div class="panel">{% if rows %}<table><thead><tr><th>Task</th><th>Document</th><th>Why</th><th>Since</th></tr></thead>
+    <tbody>{% for t in rows %}<tr>
+      <td><a href="/tasks/{{ t.taskId|urlencode }}">{{ t.sentence }}</a>{% if t.kind == "ripple.pin" %}<div class="small muted">For the Shelf's editors</div>{% endif %}</td>
+      <td><a class="cn" href="/stacks?{{ {'under': t.callNumber}|urlencode }}">{{ t.callNumber }}</a></td>
+      <td>{{ kinds.get(t.kind, t.kind) }}</td>
+      <td class="mono small nowrap">{{ (t.replacedAt or t.createdAt or "")[:10] }}</td>
+    </tr>{% endfor %}</tbody></table>{% else %}<p class="empty">No {{ states[state]|lower }} tasks.</p>{% endif %}</div>
+</div>
+{% endblock %}

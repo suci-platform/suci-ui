@@ -16,6 +16,7 @@ from app.core.backend import BackendError
 from app.routes import asof
 from app.routes.admin_routes import _gate, _refused
 from app.routes.common import not_found, page
+from app.routes.ripple_routes import KINDS
 
 router = APIRouter()
 
@@ -49,8 +50,14 @@ def _show(request: Request, who, card_id: str, when: asof.Pair, quote: str = "")
         at = text.find(quote) if quote else -1
         pieces = (text[:at], quote, text[at + len(quote):]) if at >= 0 else (text, "", "")
     download = f"/editions/{card_id}/content" + ("?" + urlencode(when.params) if when.on else "")
+    affected, oversee = [], bool({"*", "ripple.oversee"} & set(who.powers or ()))
+    if not when.on:                                 # the ripple is what is affected now
+        try:
+            affected = request.app.state.backend.affected(who, card_id)
+        except BackendError:
+            pass                                    # a server without the ripple, or none to show: the Edition alone
     return page(request, "edition.html", who, asof=when, edition=r.headers.get("Suci-Edition") or card_id, pieces=pieces, quote=quote,
-                download=download)
+                download=download, affected=affected, kinds=KINDS, card_id=card_id, oversee=oversee)
 
 
 @router.get("/editions/{card_id}", response_class=HTMLResponse)

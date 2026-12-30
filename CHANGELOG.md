@@ -1,6 +1,12 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Sprint 16: Semantic Diff and Impact Ripple screens
+
+- **Compare Editions (`/diff`; from a Volume in the Stacks, and from a chosen time to now).** Numbers, then statements, then text, old beside new; changes made only by the reading are apart; coarse and too large comparisons say so; one still being worked out offers "Check again".
+- **Tasks (`/tasks`, in the account menu).** The server's tasks by state, one task with what changed, and closing it with one sentence; a pin task says it is for the Shelf's editors. Stale-answer notices show as NEW and are then marked seen.
+- **An Edition's "Affected documents you can read"**, with no totals; the ripple run page (`/ripples/{card}`) for `ripple.oversee`; a Volume's owner (`/volumes/{id}/owner`).
+
 ## Sprint 15: hosted embedding screens
 
 - **Search models (`/admin/search/models`).** The models with where each one's texts go, coverage, passages kept inside and tokens left; propose a model, propose a switch, and drop an old model's vectors after a confirm page. A second person approves on Admin > Approvals.

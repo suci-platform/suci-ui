@@ -55,7 +55,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
             {"shelf": "Credit Policy", "volumes": 0, "call_number": "ou=Credit Policy,ou=Risk,o=Bank"},
         ]
 
-    from app.routes import auth_routes, home_routes, admin_routes, pages_routes, people_routes, stacks_routes, ontologies_routes, holdshelf_routes, graph_routes, approvals_routes, search_routes, access_routes, feed_routes, exam_routes, shelves_routes, rooms_routes, time_routes, embed_routes
+    from app.routes import auth_routes, home_routes, admin_routes, pages_routes, people_routes, stacks_routes, ontologies_routes, holdshelf_routes, graph_routes, approvals_routes, search_routes, access_routes, feed_routes, exam_routes, shelves_routes, rooms_routes, time_routes, embed_routes, ripple_routes
     app.include_router(rachana, prefix="/suci")
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
     app.include_router(home_routes.router)
@@ -75,6 +75,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
     app.include_router(rooms_routes.router)
     app.include_router(time_routes.router)
     app.include_router(embed_routes.router)
+    app.include_router(ripple_routes.router)
 
     @app.get("/health")
     def health():

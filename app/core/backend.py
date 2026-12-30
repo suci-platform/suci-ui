@@ -396,6 +396,39 @@ class BackendClient:
     def revoke_key(self, ident, principal: str, key_id: str) -> dict:
         return self._send("POST", f"/admin/people/{quote(principal, safe='')}/keys/{quote(key_id, safe='')}/revoke", ident)
 
+    # ------------------------------------------------------------------------------------------------------------------ diff and ripple
+    def edition_diff(self, ident, volume: str, frm: str, to: str, cursor: str | None = None) -> dict:
+        """The diff, or {state: PENDING, jobId, sentence} (202) while it is being worked out."""
+        params = {k: v for k, v in (("volume", volume), ("from", frm), ("to", to), ("cursor", cursor)) if v}
+        return self._get("/editions/diff", ident, params=params)
+
+    def tasks(self, ident, state: str) -> list:
+        return self._get("/tasks", ident, params={"state": state}).get("items", [])
+
+    def task(self, ident, task_id: str) -> dict:
+        return self._get(f"/tasks/{quote(task_id, safe='')}", ident)
+
+    def close_task(self, ident, task_id: str, state: str, note: str) -> dict:
+        return self._send("POST", f"/tasks/{quote(task_id, safe='')}/close", ident, json={"state": state, "note": note})
+
+    def affected(self, ident, card_id: str) -> list:
+        return self._get(f"/editions/{quote(card_id, safe='')}/affected", ident).get("items", [])
+
+    def notices(self, ident) -> list:
+        return self._get("/notices", ident).get("items", [])
+
+    def notice_seen(self, ident, answer_id: str) -> None:
+        self._send("POST", f"/notices/{quote(answer_id, safe='')}/seen", ident)
+
+    def ripple_run(self, ident, card_id: str) -> dict:
+        return self._get(f"/ripples/{quote(card_id, safe='')}", ident)
+
+    def volume_owner(self, ident, volume_id: str) -> dict:
+        return self._get(f"/volumes/{quote(volume_id, safe='')}/owner", ident)
+
+    def set_volume_owner(self, ident, volume_id: str, body: dict) -> dict:
+        return self._send("PUT", f"/volumes/{quote(volume_id, safe='')}/owner", ident, json=body)
+
     def cluster_status(self) -> dict:
         """For Admin > Cluster: the map as this console sees it, and each server's readiness now (asked directly, not balanced)."""
         try:

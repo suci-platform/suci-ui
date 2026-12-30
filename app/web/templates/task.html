@@ -1,0 +1,35 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. One task, made by the server for this reader: the source and its old value are there only when this reader may read them. #}
+{% extends "base.html" %}
+{% block title %}Task · Sūci{% endblock %}
+{% block content %}
+<div class="page">
+  <nav class="crumbs"><a href="/tasks">Tasks</a><span aria-hidden="true">›</span><b aria-current="page">{{ kinds.get(t.kind, t.kind) }}</b></nav>
+  <h1>{{ t.sentence }}</h1>
+  <div class="facts">
+    <div><small>Document</small><a class="cn" href="/stacks?{{ {'under': t.callNumber}|urlencode }}">{{ t.callNumber }}</a></div>
+    <div><small>State</small><span class="badge">{{ t.state|lower }}</span></div>
+    <div><small>Since</small><span class="mono small">{{ (t.createdAt or "")[:16]|replace("T", " ") }}</span></div>
+    {% if t.closedAt %}<div><small>Closed</small><span class="mono small">{{ t.closedAt[:16]|replace("T", " ") }}</span></div>{% endif %}
+    {% if t.shelfId %}<div><small>Shelf</small><a href="/shelves/{{ t.shelfId|urlencode }}">Open the Shelf</a></div>{% endif %}
+    {% if t.document %}<div><small>Owner</small><a href="/volumes/{{ t.document|urlencode }}/owner">Who owns this document</a></div>{% endif %}
+  </div>
+  {% if t.note %}<div class="panel"><h2>Closing note</h2><p class="empty">{{ t.note }}</p></div>{% endif %}
+  {% set s = t.source %}
+  {% if s %}<div class="panel"><h2>What changed</h2>
+    <p style="padding:10px 16px 0"><a class="cn" href="/stacks?{{ {'under': s.callNumber}|urlencode }}">{{ s.callNumber }}</a>
+      <a class="ed" href="/editions/{{ s.card|urlencode }}">@{{ s.edition }}</a>
+      {% if s.previousEdition %} <a class="btn-pill btn-ghost btn-sm" href="/diff?{{ {'volume': s.callNumber, 'from': s.previousEdition, 'to': s.edition}|urlencode }}">Compare @{{ s.previousEdition }} with @{{ s.edition }}</a>{% endif %}</p>
+    {% set figures = (s.changes or [])|selectattr("section", "equalto", "NUMBERS")|list %}
+    {% if figures %}<table><thead><tr><th>Change</th><th>Before</th><th>Now</th></tr></thead><tbody>{% for x in figures %}<tr>
+      <td><span class="badge">{{ x.kind|lower }}</span></td>
+      <td>{% if x.old %}{{ value_words(x.old) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if x.now %}<b>{{ value_words(x.now) }}</b>{% else %}<span class="muted">—</span>{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  </div>{% endif %}
+  {% if t.state == "OPEN" %}<form class="panel form" method="post" action="/tasks/{{ t.taskId|urlencode }}/close">
+    <h2>Close this task</h2><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>As<select class="field" name="state"><option value="DONE">Done</option><option value="DISMISSED">Dismissed</option></select></label>
+    <label>One sentence of note<input class="field" name="note" required maxlength="500" value="{{ note }}" autocomplete="off"></label>
+    <button class="btn-pill btn-accent" type="submit">Close</button>
+  </form>{% endif %}
+</div>
+{% endblock %}

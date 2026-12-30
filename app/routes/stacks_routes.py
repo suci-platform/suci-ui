@@ -9,6 +9,7 @@ its progress until it is done.
 """
 from __future__ import annotations
 
+import datetime as dt
 import re
 from urllib.parse import urlencode
 
@@ -69,7 +70,7 @@ def _stacks(request: Request, who, under: str | None, notice: str | None = None,
     kinds = node.get("mayHold", []) if node else ["LIBRARY"]       # what may go here: the server's rule, never the console's
     return page(request, "stacks.html", who, status_code=status_code, under=under, node=node, children=model.get("children", []),
                 more=model.get("next"), crumbs=crumbs(under), editions=editions, recent=recent, kinds=kinds, classes=CLASSES,
-                csrf=request.app.state.auth.csrf(who), asof=when, marks=marks, more_marks=more_marks, notice=notice or DONE.get(request.query_params.get("done", "")), form=form or {},
+                csrf=request.app.state.auth.csrf(who), asof=when, marks=marks, more_marks=more_marks, notice=notice or DONE.get(request.query_params.get("done", "")), form=form or {}, now=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 max_mb=_max_mb(node), can_make_library=bool({"*", "directory.manage"} & set(who.powers or ())))
 
 

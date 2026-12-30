@@ -303,3 +303,8 @@ code.secret { display: inline-block; font: 13px var(--d-font-mono); padding: 6px
 .cite-form { display: inline; } button.cite { background: none; color: var(--d-link); cursor: pointer; }
 .edition-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 16px; }
 @media (max-width: 1100px) { .room, .room-two { grid-template-columns: 1fr; } }
+
+/* Semantic Diff: passages old beside new */
+.diff-text { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 260px; }
+.diff-text del { color: var(--d-bad); background: color-mix(in srgb, var(--d-bad) 12%, transparent); }
+.diff-text ins { color: var(--d-ok); background: color-mix(in srgb, var(--d-ok) 12%, transparent); text-decoration: none; }

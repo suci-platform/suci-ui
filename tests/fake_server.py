@@ -71,6 +71,7 @@ class FakeSuciServer:
         self._init_feed_exam()
         self._init_shelves()
         self._init_rooms()
+        self._init_ripple()
         self.hold_flags: dict | None = None             # None: the reviewer may do everything; a test can set the `you` flags it wants
         self.holds_db: dict[str, dict] = {
             "h-1": self.make_hold("h-1", "Credit Policy 3", acquirer="ted", report="@prefix sh: <http://www.w3.org/ns/shacl#> .\n[] sh:resultMessage \"owner is missing\" ."),
@@ -705,6 +706,9 @@ class FakeSuciServer:
             return self.ontology(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/reading-rooms" or path.startswith("/api/v1/reading-rooms/"):
             return self.rooms_door(req, method, path, claims["sub"], body, refuse, hdr)
+        if path.startswith(("/api/v1/tasks", "/api/v1/notices", "/api/v1/ripples/", "/api/v1/volumes/")) or path == "/api/v1/editions/diff" \
+                or (path.startswith("/api/v1/editions/") and path.endswith("/affected")):
+            return self.ripple(req, method, path, claims["sub"], body, refuse, hdr)
         if path.endswith("/ticks") or (path.startswith("/api/v1/editions/") and path.endswith("/content")):
             return self.time_door(req, path, refuse, hdr)
         if path.startswith(("/api/v1/stacks", "/api/v1/acquisitions", "/api/v1/editions")):
@@ -714,6 +718,87 @@ class FakeSuciServer:
         if path.startswith("/api/v1/admin/"):
             return self.admin(req, method, path, claims["sub"], body, refuse, hdr)
         return refuse(404, "SUC-1004", "no such endpoint")
+
+    # ------------------------------------------------------------------------------------------------------- diff and ripple (S16)
+    diff_state = "DONE"
+    ripple_overseer = "root"
+
+    def ripple(self, req, method, path, user, body, refuse, hdr):
+        ok = lambda data, status=200: httpx.Response(status, json=data, headers=hdr)
+        q = dict(req.url.params)
+        if path == "/api/v1/editions/diff":
+            self.diff_calls.append(q)
+            if q.get("volume") != "cn=Credit Policy,ou=Risk,o=Bank":
+                return refuse(404, "SUC-1004", f"There is no volume {q.get('volume')}.")
+            if not (q.get("from", "")[:1].isdigit() and q.get("to", "")[:1].isdigit()):
+                return refuse(400, "SUC-1000", "from is an Edition number or an instant, such as 2026-03-01T00:00:00Z.")
+            if self.diff_state == "PENDING":
+                return ok({"state": "PENDING", "jobId": "j1", "sentence": "The comparison is being worked out; ask again shortly."}, 202)
+            head = {"volume": q["volume"], "from": 1, "to": 2, "algo": "semantic-diff-1", "state": self.diff_state}
+            if self.diff_state == "TOO_LARGE":
+                return ok({**head, "sentence": "These Editions are too large to compare: each may have at most 100,000 passages."})
+            fact = lambda v: {"tier": 1, "ordinal": 0, "found": True, "kind": "amount", "concept": "https://x/VaRLimit", "subject": None, "op": "=",
+                              "value": v, "valueHi": None, "unit": None, "currency": "EUR", "asOf": None}
+            quad = lambda o: {"subject": {"value": "https://x/Policy"}, "predicate": {"value": "https://x/owner"}, "object": {"value": o}}
+            text = lambda t: {"ordinal": 0, "found": True, "passageKind": "paragraph", "text": t}
+            item = lambda i, section, kind, group, a, b, **kw: {"index": i, "section": section, "kind": kind, "group": group, "under": None, "a": a, "b": b, **kw}
+            items = [item(0, "NUMBERS", "CHANGED", "document", fact("12000000"), fact("10000000"), difference="-2000000", percent="-16.67"),
+                     item(1, "NUMBERS", "ADDED", "reading", None, fact("5")),
+                     item(2, "TRIPLES", "CHANGED", "document", quad("<b>Ann</b>"), quad("Bob")),
+                     item(3, "TEXT", "CHANGED", "document", text("limit is 12m"), text("limit is <10m>"),
+                          marks=[{"op": "=", "text": "limit"}, {"op": "=", "text": "is"}, {"op": "-", "text": "12m"}, {"op": "+", "text": "<10m>"}])]
+            return ok({**head, "coarse": True, "ontologiesDiffer": False, "diffSha256": "0" * 64,
+                       "counts": {"NUMBERS": {"CHANGED": 1, "ADDED": 1}, "TRIPLES": {"CHANGED": 1}, "TEXT": {"CHANGED": 1}},
+                       "items": items, "nextCursor": "4" if not q.get("cursor") else None})
+        if path.endswith("/affected"):
+            return ok({"items": [{"document": "v-9", "callNumber": "cn=Limits Procedure,ou=Risk,o=Bank", "kind": "ripple.quote"}]
+                       if "/c2/" in path else []})
+        if path == "/api/v1/notices":
+            return ok({"items": [{"answerId": "an-1", "state": self.notice_state, "createdAt": "2027-03-01T00:00:00Z",
+                                  "sentence": "An answer you received on 2027-02-01 relied on a passage that has since changed."}]})
+        if path.startswith("/api/v1/notices/"):
+            self.notice_state = "SEEN"
+            return ok({"answerId": "an-1", "state": "SEEN", "changed": True})
+        if path.startswith("/api/v1/tasks"):
+            if path == "/api/v1/tasks":
+                return ok({"items": [t for t in self.tasks_db.values() if t["state"] == q.get("state", "OPEN").upper()]})
+            t = self.tasks_db.get(path.split("/")[4])
+            if t is None:
+                return refuse(404, "SUC-1004", "There is no such task.")
+            if method == "POST":
+                if t["state"] != "OPEN":
+                    return refuse(400, "SUC-1000", "This task is already closed.")
+                t.update(state=body["state"], note=body["note"], closedAt="2027-03-02T00:00:00Z")
+            return ok(t)
+        if path.startswith("/api/v1/ripples/"):
+            if user != self.ripple_overseer or not path.endswith("/c2"):
+                return refuse(404, "SUC-1004", "There is no such ripple.")
+            return ok({"runId": "r1", "card": "c2", "previousCard": "c1", "diffId": "d1", "state": "DONE", "truncated": False, "withheld": 3,
+                       "startedAt": "2027-03-01T00:00:00Z", "finishedAt": "2027-03-01T00:00:05Z"})
+        if path.startswith("/api/v1/volumes/"):
+            if path.split("/")[4] != "v-9":
+                return refuse(404, "SUC-1004", "There is no such Volume.")
+            if method == "PUT":
+                if user != "root":
+                    return refuse(403, "SUC-1003", "Naming a Volume's owner needs content.curate there.")
+                self.owner = {"owner": "PERSON", "person": body["person"]} if "person" in body else \
+                    {"owner": "GROUP", "group": body["group"]} if "group" in body else {"owner": "CURATORS"}
+            return ok(self.owner)
+        return refuse(404, "SUC-1004", "no such endpoint")
+
+    def _init_ripple(self):
+        self.diff_calls: list[dict] = []
+        self.notice_state = "NEW"
+        self.owner = {"owner": "CURATORS"}
+        base = {"document": "v-9", "callNumber": "cn=Limits Procedure,ou=Risk,o=Bank", "shelfId": None, "state": "OPEN",
+                "createdAt": "2027-03-01T00:00:00Z", "replacedAt": None, "closedAt": None, "note": None, "shredded": False, "facts": [], "quads": []}
+        value = lambda v: {"op": "=", "value": v, "valueHi": None, "date": None, "unit": None, "currency": "EUR", "asOf": None}
+        self.tasks_db = {
+            "t-1": {**base, "taskId": "t-1", "kind": "ripple.quote", "sentence": "A figure this document quotes has changed in its source.",
+                    "source": {"volume": "v-1", "callNumber": "cn=Credit Policy,ou=Risk,o=Bank", "card": "c2", "edition": 2, "previousEdition": 1,
+                               "changes": [{"section": "NUMBERS", "ordinal": 0, "kind": "CHANGED", "old": value(12000000), "now": value(1.0e7)}]}},
+            "t-2": {**base, "taskId": "t-2", "kind": "ripple.pin", "shelfId": "sh-risk", "sentence": "A pinned Edition has been followed by a newer one.",
+                    "source": None}}
 
     # ------------------------------------------------------------------------------------------------------------------- admin
     def admin(self, req, method, path, user, body, refuse, hdr):

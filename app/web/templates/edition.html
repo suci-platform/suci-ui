@@ -11,6 +11,11 @@
   {% else %}
     <div class="panel"><p class="empty">This Edition is not plain text: download it to read it.{% if quote %} The cited words: {{ quote }}{% endif %}</p></div>
   {% endif %}
+  {% if affected %}<div class="panel"><h2>Affected documents you can read</h2>
+    <table><thead><tr><th>Document</th><th>Why</th></tr></thead><tbody>{% for a in affected %}<tr>
+      <td><a class="cn" href="/stacks?{{ {'under': a.callNumber}|urlencode }}">{{ a.callNumber }}</a></td>
+      <td>{{ kinds.get(a.kind, a.kind) }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  {% if oversee and not asof.on %}<p><a class="btn-pill btn-ghost btn-sm" href="/ripples/{{ card_id|urlencode }}">Ripple run</a></p>{% endif %}
 </div>
 {% endblock %}
 {% block scripts %}{% if pieces and pieces[1] %}<script src="/static/js/suci_cited.js"></script>{% endif %}{% endblock %}

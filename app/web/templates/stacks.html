@@ -36,6 +36,17 @@
     {% else %}<p class="empty">{% if node %}Nothing under {{ node.name }} that you can see.{% else %}You can reach no Library yet: ask an administrator for a role.{% endif %}</p>{% endif %}
   </div>{% endif %}
 
+  {% if node and node.type == "VOLUME" and node.you.read %}<form class="panel toolbar" method="get" action="/diff" aria-label="Compare two Editions">
+    <input type="hidden" name="volume" value="{{ under }}">
+    {% if asof.on %}{% if asof.valid_at %}<input type="hidden" name="from" value="{{ asof.valid_at }}"><input type="hidden" name="to" value="{{ now }}">
+      <button class="btn-pill btn-ghost btn-sm" type="submit">Compare that time with now</button>{% endif %}
+    {% else %}{% set last = node.editions.latestVersion if node.editions and node.editions.latestVersion else 0 %}
+      <label>Compare Edition <input class="field" type="number" min="1" name="from" required value="{{ last - 1 if last > 1 else 1 }}"></label>
+      <label>with <input class="field" type="number" min="1" name="to" required value="{{ last or '' }}"></label>
+      <button class="btn-pill btn-ghost btn-sm" type="submit">Compare</button>{% endif %}
+  </form>{% endif %}
+  {% if node and node.type == "VOLUME" and node.id %}<p><a class="btn-pill btn-ghost btn-sm" href="/volumes/{{ node.id|urlencode }}/owner">Owner of this Volume</a></p>{% endif %}
+
   {% if node and node.type == "VOLUME" %}<div class="grid2">
     <div class="panel">
       <h2>Editions · {{ editions|length }}</h2>

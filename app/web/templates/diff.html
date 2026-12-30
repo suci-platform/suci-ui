@@ -1,0 +1,45 @@
+{# Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. The Semantic Diff: numbers, then statements, then text, old beside new; what only the reading changed is apart. All text is escaped. #}
+{% extends "base.html" %}
+{% block title %}Compare Editions · Sūci{% endblock %}
+{% macro term(t) %}{% if t and t.found is not defined %}<span title="{{ t.value }}">{{ short(t.value) if not t.datatype and not t.lang else t.value }}</span>{% else %}<span class="muted">unknown</span>{% endif %}{% endmacro %}
+{% macro statement(q) %}{% if q %}{{ term(q.subject) }} · {{ term(q.predicate) }} · {{ term(q.object) }}{% else %}<span class="muted">—</span>{% endif %}{% endmacro %}
+{% macro figure(f) %}{% if not f %}<span class="muted">—</span>{% elif not f.found %}<span class="muted">could not be read</span>{% else %}<b>{{ value_words(f) }}</b>{% endif %}{% endmacro %}
+{% macro passage(side, marks, keep) %}{% if not side %}<span class="muted">—</span>{% elif not side.found %}<span class="muted">This passage could not be read.</span>{% elif marks %}{% for w in marks if w.op == "=" or w.op == keep %}{% if w.op == "-" %}<del>{{ w.text }}</del>{% elif w.op == "+" %}<ins>{{ w.text }}</ins>{% else %}{{ w.text }}{% endif %} {% endfor %}{% else %}{{ side.text }}{% endif %}{% endmacro %}
+{% macro section(items, name, title) %}
+  {% if items %}<div class="panel"><h2>{{ title }}</h2>
+    <table><thead><tr><th>Change</th>{% if name == "NUMBERS" %}<th>What</th>{% endif %}<th>Edition @{{ d["from"] }}</th><th>Edition @{{ d["to"] }}</th>{% if name == "NUMBERS" %}<th>Difference</th>{% endif %}</tr></thead>
+    <tbody>{% for i in items %}<tr>
+      <td><span class="badge">{{ i.kind|lower }}</span>{% if i.under is not none %}<div class="small muted">also read by tier {{ (i.b or i.a).tier }}</div>{% endif %}</td>
+      {% if name == "NUMBERS" %}{% set f = i.b or i.a %}<td><span title="{{ f.concept or f.subject or '' }}">{{ short(f.concept or f.subject) or f.kind or "" }}</span>{% if f.concept and f.subject %}<div class="small muted" title="{{ f.subject }}">{{ short(f.subject) }}</div>{% endif %}</td>
+      <td>{{ figure(i.a) }}</td><td>{{ figure(i.b) }}</td><td class="nowrap">{% if i.difference is defined %}{{ i.difference }}{% if i.percent is defined %} ({{ i.percent }}%){% endif %}{% endif %}</td>
+      {% elif name == "TRIPLES" %}<td>{{ statement(i.a) }}</td><td>{{ statement(i.b) }}</td>
+      {% else %}<td><div class="diff-text">{{ passage(i.a, i.marks, "-") }}</div></td><td><div class="diff-text">{{ passage(i.b, i.marks, "+") }}</div></td>{% endif %}
+    </tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endmacro %}
+{% block content %}
+<div class="page">
+  <h1>Compare Editions</h1>
+  <form class="panel toolbar" method="get" action="/diff">
+    <label>Volume (Call Number) <input class="field mono" name="volume" required value="{{ volume }}"></label>
+    <label>From <input class="field" name="from" required value="{{ frm }}" placeholder="Edition number or time"></label>
+    <label>To <input class="field" name="to" required value="{{ to }}" placeholder="Edition number or time"></label>
+    <button class="btn-pill btn-accent btn-sm" type="submit">Compare</button>
+  </form>
+  {% if error is defined and error %}<p class="notice" role="status">{{ error }}</p>{% endif %}
+  {% if d and d.state == "PENDING" %}<div class="panel"><p class="empty">{{ d.sentence }}</p><p style="padding:0 16px 12px"><a class="btn-pill btn-accent btn-sm" href="{{ here }}">Check again</a></p></div>
+  {% elif d and d.state == "TOO_LARGE" %}<div class="panel"><p class="empty">{{ d.sentence }}</p></div>
+  {% elif d %}
+    <p class="lead"><a class="cn" href="/stacks?{{ {'under': d.volume}|urlencode }}">{{ d.volume }}</a> · <span class="ed">@{{ d["from"] }}</span> with <span class="ed">@{{ d["to"] }}</span></p>
+    {% if d.coarse %}<p class="notice" role="status">This comparison is coarse: a size limit was reached, so some changes are shown whole.</p>{% endif %}
+    {% if d.ontologiesDiffer %}<p class="notice" role="status">The two Editions were checked against different ontology versions; the statements are compared as stored.</p>{% endif %}
+    {% if d.counts %}<div class="facts">{% for name, title in sections %}{% set k = d.counts.get(name, {}) %}<div><small>{{ title }}</small><span>{{ k.get("CHANGED", 0) }} changed · {{ k.get("ADDED", 0) }} added · {{ k.get("REMOVED", 0) }} removed{% if k.get("MOVED") %} · {{ k.get("MOVED") }} moved{% endif %}</span></div>{% endfor %}</div>{% endif %}
+    {% set doc = d["items"]|selectattr("group", "equalto", "document")|list %}
+    {% for name, title in sections %}{{ section(doc|selectattr("section", "equalto", name)|list, name, title) }}{% endfor %}
+    {% set reading = d["items"]|selectattr("group", "equalto", "reading")|list %}
+    {% if reading %}<h2>Only the reading changed</h2><p class="muted small">The text is the same; a newer extractor read it differently. These are not changes to the document.</p>
+      {% for name, title in sections %}{{ section(reading|selectattr("section", "equalto", name)|list, name, title) }}{% endfor %}{% endif %}
+    {% if not d["items"] %}<div class="panel"><p class="empty">No differences.</p></div>{% endif %}
+    {% if more %}<p><a class="btn-pill btn-ghost btn-sm" href="{{ more }}">More</a></p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}
