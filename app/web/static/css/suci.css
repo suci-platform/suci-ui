@@ -286,6 +286,8 @@ code.secret { display: inline-block; font: 13px var(--d-font-mono); padding: 6px
 .explorer-status.is-error { color: var(--d-bad); }
 
 /* ---------------------------------------------------------------------------------------------------- Reading Room and Time Machine */
+.demo-banner { margin: 12px auto 0; max-width: 1200px; padding: 8px 14px; border: 1px dashed var(--d-warn); border-radius: 10px; background: var(--d-surface); }
+.login-demo { margin-top: 16px; }
 .asof-banner { margin: 12px auto 0; max-width: 1200px; padding: 8px 14px; border: 1px solid var(--d-warn); border-radius: 10px; background: var(--d-surface); }
 .scrubber { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; flex: 1 1 100%; }
 .scrubber label { display: flex; flex-direction: column; gap: 4px; font-size: 12.8px; }

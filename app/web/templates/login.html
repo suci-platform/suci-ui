@@ -15,6 +15,11 @@
     {% if sso %}<p class="login-or">or</p>
     <a class="btn-pill btn-ghost" href="/login/oidc?{{ {'next': next}|urlencode }}" data-sso>{{ icon("shield") }} Sign in with {{ sso.label }}</a>{% endif %}
     <p class="login-note">Sūci Server checks your name and password; this console never sees them stored.</p>
+    {% if demo_people %}<div class="login-demo" data-demo-people>
+      <p class="login-sub"><b>Demo data.</b> The people of Bank of Example; their passwords are in the installer's sign-ins file on this machine.</p>
+      <table class="tbl"><thead><tr><th>User</th><th>Name</th><th>Roles</th></tr></thead><tbody>
+      {% for p in demo_people %}<tr><td class="mono">{{ p.id }}</td><td>{{ p.name }}</td><td>{{ p.roles|join(", ") }}</td></tr>{% endfor %}
+      </tbody></table></div>{% endif %}
   </form>
   <p class="login-back"><a href="/">{{ icon("arrow-left") }} Back to the home page</a></p>
 </div>

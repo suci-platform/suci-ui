@@ -25,6 +25,39 @@ def account(request: Request):
                 every=("*" in me.get("powers", [])))
 
 
+# S18 §6: the tour's twelve stops, each linked to its screen. The page holds no data of its own: every stop's screen shows only what the person
+# signed in may reach, and each stop is a test (docs/TOUR.md in suci-server; PilotTourServerTest; pilot check).
+TOUR = [
+    ("Priya", "searches and opens the Reading Room: an answer with quotes, each one opening its passage", "/rooms"),
+    ("Priya", "moves Time Machine back: the answer of then, from the Editions of then that she may still read", "/time-machine"),
+    ("Marc", "publishes Market Risk Limits Policy @5 through the review step; Aisha approves", "/dock"),
+    ("Marc", "opens the diff @4 to @5: numbers first, VaR EUR 12m to 10m", "/stacks"),
+    ("Two owners", "find a ripple task each; Priya finds the notice on her earlier answer", "/tasks"),
+    ("Elena", "opens a wall around Market Risk; Priya loses the policy and cannot tell why", "/admin/roles"),
+    ("Daniel", "sees the withheld count the publisher never sees: the boundary rule", "/tasks"),
+    ("Elena", "asks for break-glass; Daniel's second approves; Daniel reviews what she read", "/admin/approvals"),
+    ("Daniel", "places a hold; Karl's destruction is refused; released, Omar verifies the certificate", "/admin/audit"),
+    ("Nadia", "opens a DSAR: three places, two she can read, one sent to its owner", "/admin/people"),
+    ("Vera", "opens the model cards and the signed exam reports", "/library-exam"),
+    ("The agent", "asks as Priya and gets Priya's answer, less whatever it may not read", "/rooms"),
+]
+
+
+@router.get("/tour", response_class=HTMLResponse)
+def tour(request: Request):
+    """Only under the demo mark (the server puts /tour in the menus then); otherwise the plain "not found" page."""
+    who = ident(request)
+    if who is None:
+        return RedirectResponse("/login?next=/tour", status_code=303)
+    try:
+        shell = request.app.state.backend.shell(who) or {}
+    except BackendError:
+        shell = {}
+    if not shell.get("demo"):
+        return page(request, "not_found.html", who, status_code=404, href="/tour")
+    return page(request, "tour.html", who, stops=[{"n": i + 1, "who": w, "what": t, "href": h} for i, (w, t, h) in enumerate(TOUR)])
+
+
 def _entry(shell_menus: list, tiles: list, href: str) -> dict | None:
     for m in shell_menus:
         for it in m.get("items", []):
