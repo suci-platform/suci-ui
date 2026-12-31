@@ -32,14 +32,19 @@ TOUR = [
     ("Priya", "moves Time Machine back: the answer of then, from the Editions of then that she may still read", "/time-machine"),
     ("Marc", "publishes Market Risk Limits Policy @5 through the review step; Aisha approves", "/dock"),
     ("Marc", "opens the diff @4 to @5: numbers first, VaR EUR 12m to 10m", "/stacks"),
-    ("Two owners", "find a ripple task each; Priya finds the notice on her earlier answer", "/tasks"),
-    ("Elena", "opens a wall around Market Risk; Priya loses the policy and cannot tell why", "/admin/roles"),
-    ("Daniel", "sees the withheld count the publisher never sees: the boundary rule", "/tasks"),
-    ("Elena", "asks for break-glass; Daniel's second approves; Daniel reviews what she read", "/admin/approvals"),
-    ("Daniel", "places a hold; Karl's destruction is refused; released, Omar verifies the certificate", "/admin/audit"),
-    ("Nadia", "opens a DSAR: three places, two she can read, one sent to its owner", "/admin/people"),
+    ("Marc and Aisha", "each get a task for a limit sheet whose table restates EUR 12m; Priya gets a notice on her earlier answer. A limit "
+     "restated only in prose makes no task (LIMITS)", "/tasks"),
+    ("Elena", "opens a wall around Market Risk; Priya loses the policy and cannot tell why", "/governance/walls"),
+    ("Daniel", "opens the new Edition of the limits policy from the Stacks, then its ripple run: the withheld count the publisher never sees, "
+     "the boundary rule", "/stacks"),
+    ("Elena", "asks for break-glass; Daniel's second approves; Daniel reviews what she read", "/governance/break-glass"),
+    ("Daniel, Nadia, Karl and Omar", "hold a note made for this stop; ask to destroy it; release; destroy; verify the certificate. A held "
+     "Edition cannot be destroyed; released, it goes and the certificate verifies", "/governance/holds"),
+    ("Nadia", "opens a DSAR case for “Head of Market Risk” (a second person approves it): the places found, each without words she may not "
+     "read", "/governance/privacy"),
     ("Vera", "opens the model cards and the signed exam reports", "/library-exam"),
-    ("The agent", "asks as Priya and gets Priya's answer, less whatever it may not read", "/rooms"),
+    ("Priya's agent", "searches as the agent and tries the Reading Room: a part of what Priya finds, never more; the Reading Room refuses agents",
+     "/rooms"),
 ]
 
 

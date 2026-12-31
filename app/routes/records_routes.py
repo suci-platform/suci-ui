@@ -11,6 +11,7 @@ from fastapi.responses import Response
 
 from app.core.backend import BackendError
 from app.routes.admin_routes import _gate
+from app.routes.exports import export_headers
 from app.routes.governance import act, fail, filled, lines, optional, show, status_of, view
 
 router = APIRouter(prefix="/governance")
@@ -212,5 +213,5 @@ def certificate(request: Request, certificate_id: str, download: str = ""):
                                                                                   title="Certificate", message=e.detail, detail=None)
     if download:          # the server's own JSON, as `suci-admin certificate verify FILE` reads it
         return Response(json.dumps(c, ensure_ascii=False), media_type="application/json",
-                        headers={"Content-Disposition": 'attachment; filename="certificate.json"'})
+                        headers=export_headers(request, who, {"Content-Disposition": 'attachment; filename="certificate.json"'}))
     return view(request, who, "certificate.html", c=c, path=path)

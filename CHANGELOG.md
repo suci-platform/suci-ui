@@ -1,6 +1,11 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE. -->
 # Changelog
 
+## Sprint 18: the demo mark and the tour
+
+- **Demo data.** Under the server's demo mark every page says so, the sign-in page lists the demo people, and every export or download carries `X-Suci-Data` and a file name that starts with `demo-data-`; the signed bytes are untouched.
+- **The tour (`/tour`).** Twelve stops, each linked to its screen.
+
 ## Sprint 17: walls, break-glass, records, privacy and review screens
 
 - **Walls (`/governance/walls`) and crossings (`/governance/walls/crossings`).** Walls, their nodes and insiders, proposals to loosen and changes that tighten at once; crossings of one's own, the unreviewed ones, their review and sealed reason.

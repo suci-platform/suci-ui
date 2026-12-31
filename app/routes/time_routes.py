@@ -12,11 +12,11 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from app.core import shell_model
 from app.core.backend import BackendError
 from app.routes import asof
 from app.routes.admin_routes import _gate, _refused
 from app.routes.common import not_found, page
+from app.routes.exports import export_headers
 from app.routes.ripple_routes import KINDS
 
 router = APIRouter()
@@ -88,11 +88,6 @@ def content(request: Request, card_id: str, validAt: str = "", knownAt: str = ""
         return refused
     keep = {k: r.headers[k] for k in ("Content-Disposition",) if k in r.headers}
     keep.setdefault("Content-Disposition", "attachment")
-    # S18: an export from a demo installation says so; the bytes are the signed original and are never stamped
-    try:
-        if (request.app.state.backend.shell(who) or {}).get("demo"):
-            keep["X-Suci-Data"] = shell_model.DEMO_LABEL
-    except BackendError:
-        pass
+    keep = export_headers(request, who, keep)     # S18: a demo installation's export says so; the bytes are the signed original
     return Response(r.content, media_type=r.headers.get("Content-Type", "application/octet-stream"),
                     headers={**keep, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
