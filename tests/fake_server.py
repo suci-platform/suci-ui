@@ -46,6 +46,7 @@ class FakeSuciServer:
         self.console_rows: dict[str, str] = {}
         self.granted: list[dict] = []
         self.oidc = True
+        self.demo = False                                 # S18: the server runs under the demo mark
         self.uploads: list[dict] = []
         self.made: list[dict] = []
         self.people_db = {"ted": {"id": "ted", "kind": "USER", "name": "Ted", "library": "o=Bank", "active": True, "lastSignIn": None},
@@ -639,6 +640,11 @@ class FakeSuciServer:
             return httpx.Response(200, json=self.console_rows, headers=hdr) if service else refuse(403, "SUC-1003", "service only")
         if path.startswith("/api/v1/auth") and not service:
             return refuse(403, "SUC-1003", "only the console's service identity may do this")
+        if path == "/api/v1/auth/demo-people":
+            if not self.demo:
+                return refuse(404, "SUC-1004", "there is no such page on this installation")
+            return httpx.Response(200, json=[{"id": "priya", "name": "Priya", "roles": ["reader"]},
+                                             {"id": "elena", "name": "Elena", "roles": ["admin"]}], headers=hdr)
         if path == "/api/v1/auth/methods":
             return httpx.Response(200, json={"password": True, "oidc": {"label": "Test Entra ID"} if self.oidc else None}, headers=hdr)
         if path == "/api/v1/auth/oidc/start":
@@ -681,7 +687,10 @@ class FakeSuciServer:
         if path == "/api/v1/shell":
             menus = ([LIBRARY] if "content.read" in u["powers"] else []) + ([ADMIN] if u["admin"] else [])
             tiles = [TILE, LATER] if "content.read" in u["powers"] else []
-            return httpx.Response(200, json={"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}, headers=hdr)
+            shell = {"user": u, "admin": u["admin"], "menus": menus, "tiles": tiles}
+            if self.demo:
+                shell.update(demo=True, demoLabel="Demo data")
+            return httpx.Response(200, json=shell, headers=hdr)
         if path == "/api/v1/shelves" or path.startswith("/api/v1/shelves/"):
             return self.shelves(req, method, path, claims["sub"], body, refuse, hdr)
         if path == "/api/v1/feed":

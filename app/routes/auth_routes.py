@@ -28,8 +28,20 @@ def _sso(request: Request) -> dict | None:
         return None
 
 
+def _demo_people(request: Request) -> list | None:
+    """S18: under the demo mark, the demo people and their roles (never a password); None otherwise."""
+    st = request.app.state
+    if not st.auth.enabled:
+        return None
+    try:
+        return st.backend.demo_people(st.auth.service())
+    except BackendError:
+        return None
+
+
 def _login_page(request: Request, next: str, error: str | None = None, status_code: int = 200, user_name: str = ""):
-    return page(request, "login.html", None, status_code=status_code, next=safe_next(next), error=error, user_name=user_name, sso=_sso(request))
+    return page(request, "login.html", None, status_code=status_code, next=safe_next(next), error=error, user_name=user_name, sso=_sso(request),
+                demo_people=_demo_people(request))
 
 
 @router.get("/login", response_class=HTMLResponse)

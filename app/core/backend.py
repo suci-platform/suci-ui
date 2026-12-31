@@ -52,6 +52,15 @@ class BackendClient:
     def login(self, username: str, password: str, service) -> dict:
         return self._send("POST", "/auth/login", service, json={"username": username, "password": password})
 
+    def demo_people(self, service) -> list | None:
+        """S18: the demo people and their roles for the sign-in page, or None when the server is not under the demo mark (it answers 404)."""
+        try:
+            return self._get("/auth/demo-people", service) or []
+        except BackendError as e:
+            if e.status == 404:
+                return None
+            raise
+
     def auth_methods(self, service) -> dict:
         """How people may sign in here: {password: true, oidc: {label} | None}."""
         return self._get("/auth/methods", service) or {}
