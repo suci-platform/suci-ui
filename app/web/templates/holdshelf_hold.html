@@ -14,6 +14,7 @@
     {% if h.resolution %}<div><small>Resolved</small><span><b>{{ h.resolution }}</b> <span class="mono small">{{ (h.resolvedAt or "")[:16]|replace("T", " ") }}</span> by {{ h.resolvedBy or "" }}</span></div>
     {% if h.note %}<div><small>Note</small><span>{{ h.note }}</span></div>{% endif %}{% endif %}
   </div>
+  {% if h.runId %}<p><a class="btn-pill btn-accent btn-sm" href="/governance/workflows/runs/{{ h.runId|urlencode }}">Open the review</a></p>{% endif %}
   <div class="panel"><h2>Bindings used</h2>
     {% if h.bindings %}<table><thead><tr><th>Ontology</th><th>Edition</th></tr></thead><tbody>
       {% for b in h.bindings %}<tr><td class="mono small">{{ b.ontologyIri }}</td><td class="mono small">{{ b.versionIri }}</td></tr>{% endfor %}

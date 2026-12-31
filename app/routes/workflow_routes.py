@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE.
-"""Review workflows (S17 §7, §9): definitions, bindings and one run with its approve and reject. The server's paths are guessed; see
+"""Review workflows (S17 §7, §9): the runs a person sees, definitions, bindings, and one run with its approve and reject. The paths are in
 app/core/workflow_paths.py."""
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from fastapi import APIRouter, Form, Request
 
 from app.core import workflow_paths as paths
 from app.core.backend import BackendError
-from app.routes.governance import act, fail, lines, show, view
+from app.routes.governance import act, fail, lines, optional, show, status_of, view
 
 router = APIRouter(prefix="/governance/workflows")
 
@@ -24,11 +24,28 @@ def _steps(text: str) -> list[dict]:
 
 
 def _page(request: Request, who, notice=None, status_code=200):
+    b = request.app.state.backend
+    q = request.query_params
+    state = q.get("state", "").upper()
+    state = state if state in paths.STATES else "OPEN"
+    node = q.get("node", "").strip()
+    bound = None
     try:
-        items = request.app.state.backend.gov(who, "GET", paths.DEFINITIONS)["items"]
+        runs = optional(lambda: b.gov(who, "GET", paths.RUNS, params={"state": state.lower()})["items"])
+        items = optional(lambda: b.gov(who, "GET", paths.DEFINITIONS)["items"])
+        if node and request.method == "GET":
+            try:
+                bound = b.gov(who, "GET", paths.BINDINGS, params={"node": node})
+            except BackendError as e:
+                if e.status != 404:
+                    raise
+                notice, status_code = e.detail, status_of(e)
     except BackendError as e:
         return fail(request, who, e, "Review workflows")
-    return view(request, who, "workflows.html", status_code, notice, items=items)
+    if runs is None and items is None:
+        return fail(request, who, BackendError(404, None, ""), "Review workflows")
+    return view(request, who, "workflows.html", status_code, notice, items=items, runs=runs, state=state, states=paths.STATES,
+                node=node, bound=bound)
 
 
 @router.get("")
@@ -72,6 +89,6 @@ def approve(request: Request, run_id: str, csrf: str = Form("")):
 
 
 @router.post("/runs/{run_id}/reject")
-def reject(request: Request, run_id: str, sentence: str = Form(""), csrf: str = Form("")):
+def reject(request: Request, run_id: str, reason: str = Form(""), csrf: str = Form("")):
     return act(request, _run_path(run_id), csrf, lambda *a: _run(request, a[0], run_id, *a[1:]),
-               lambda b, who: b.gov(who, "POST", paths.reject(run_id), {"sentence": sentence}))
+               lambda b, who: b.gov(who, "POST", paths.reject(run_id), {"reason": reason}))

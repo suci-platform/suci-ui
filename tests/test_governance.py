@@ -104,8 +104,8 @@ POSTS = [
     ("/governance/workflows", "/governance/workflows/bindings", {"node": "o=Bank", "definition": "d-1", "reason": "x"},
      "workflows/bindings", {"node": "o=Bank", "definition": "d-1", "reason": "x"}),
     ("/governance/workflows/runs/r-1", "/governance/workflows/runs/r-1/approve", {}, "workflows/runs/r-1/approve", None),
-    ("/governance/workflows/runs/r-1", "/governance/workflows/runs/r-1/reject", {"sentence": "No."},
-     "workflows/runs/r-1/reject", {"sentence": "No."}),
+    ("/governance/workflows/runs/r-1", "/governance/workflows/runs/r-1/reject", {"reason": "No."},
+     "workflows/runs/r-1/reject", {"reason": "No."}),
 ]
 
 
@@ -192,3 +192,19 @@ def test_tasks_of_the_new_kinds_lead_to_their_screens(server, signed_in):
     assert "/governance/privacy/tasks/t-dsar.review" in t and "/governance/workflows/runs/r-1" in t and "/governance/holds/notices" in t
     t = s.get("/tasks/t-hold.notice").text
     assert "Do this task" in t and "Close this task" not in t
+
+
+def test_the_workflows_page_lists_runs_and_what_applies_at_a_node(signed_in):
+    s = signed_in("root")
+    assert "/governance/workflows/runs/r-1" in s.get("/governance/workflows").text
+    assert "<b>review-approve</b>" in s.get("/governance/workflows", params={"node": "o=Bank"}).text
+    r = s.get("/governance/workflows", params={"node": "o=Nowhere"})
+    assert r.status_code == 404 and "There is no such node." in r.text
+
+
+def test_a_review_hold_leads_to_its_run(server, signed_in):
+    server.holds_db["h-rev"] = server.make_hold("h-rev", "cn=Credit Policy,ou=Risk,o=Bank;3", "ted")
+    s = signed_in("root")
+    assert "/governance/workflows/runs/" not in s.get("/holdshelf/hold", params={"id": "h-rev"}).text
+    server.holds_db["h-rev"]["runId"] = "r-1"
+    assert "/governance/workflows/runs/r-1" in s.get("/holdshelf/hold", params={"id": "h-rev"}).text

@@ -1,6 +1,5 @@
 # Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Sūci UI. Proprietary: see LICENSE.
-"""Sūci Server's governance doors (S17 §9), canned, in the shapes of its controllers (the workflow ones as app/core/workflow_paths.py
-guesses them). `root` holds every right; anyone else gets the 404 of a missing thing, except their own grants, crossings and notices."""
+"""Sūci Server's governance doors (S17 §9), canned, in the shapes of its controllers. `root` holds every right; anyone else gets the 404 of a missing thing, except their own grants, crossings and notices."""
 import json
 import re
 
@@ -38,6 +37,7 @@ ERASURE = {"erasureId": "e-1", "basis": "DSAR", "caseId": "case-1", "state": "AP
                                           "destroyedBy": None, "certificateId": None, "failure": None}]}
 SCHEDULE = {"scheduleId": "s-1", "version": 1, "code": "R-7", "recordClass": None, "period": "P7Y", "trigger": "SUPERSEDED",
             "eventConcept": None, "action": "REVIEW", "citation": "Act s.4"}
+RUN = {"runId": "r-1", "cardId": "c1", "definitionId": "d-1", "author": "ted", "step": 1, "state": "OPEN", "reason": None}
 DEFINITION = {"definitionId": "d-1", "code": "review-approve", "version": 1, "steps": [{"permission": "content.write", "people": 1}]}
 
 
@@ -77,11 +77,13 @@ def governance_door(server, req, method, path, user, body, refuse, hdr):
             "dsar/tasks/t-9": {"taskId": "t-9", "caseId": "case-1", "cardId": "c3", "callNumber": "cn=Doc 3,o=Bank", "edition": 3,
                                "identifiers": ["Jane Roe"], "hits": [HITS[2]]},
             "erasures": {"erasures": [ERASURE]}, "erasures/e-1": ERASURE, "workflows": {"items": [DEFINITION]},
-            "workflows/runs/r-1": {"runId": "r-1", "cardId": "c1", "definitionId": "d-1", "author": "ted", "step": 1, "state": "OPEN"},
+            "workflows/runs/r-1": RUN, "workflows/runs": {"items": [RUN]},
         }
         if path == "retention/events":
             return ok({"items": [{"eventId": "ev-1", "volume": q["volume"], "concept": "closed", "occurredOn": "2027-02-02",
                                   "recordedBy": "ann"}]}) if q.get("volume") == "cn=Loans,o=Bank" else refuse(404, "SUC-1004", NO)
+        if path == "workflows/bindings":
+            return ok({"node": q["node"], "definition": DEFINITION}) if q.get("node") == "o=Bank" else refuse(404, "SUC-1004", "There is no such node.")
         return ok(table[path]) if path in table else refuse(404, "SUC-1004", NO)
     if path == "walls":
         return ok(WALL)

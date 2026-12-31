@@ -12,7 +12,6 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app.core import workflow_paths
 from app.core.backend import BackendError
 from app.routes.admin_routes import _gate, _refused
 from app.routes.common import not_found, page
@@ -37,7 +36,7 @@ def door(t: dict) -> str | None:
     if kind == "dsar.review":
         return "/governance/privacy/tasks/" + quote(str(t.get("taskId")), safe="")
     if kind == "review.step":
-        run = t.get(workflow_paths.TASK_RUN_FIELD)
+        run = t.get("runId")
         return "/governance/workflows/runs/" + quote(str(run), safe="") if run else None
     return DOORS.get(kind)
 
